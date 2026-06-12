@@ -1,0 +1,122 @@
+from datetime import datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, Field, model_validator
+
+
+class QuoteCalculationInput(BaseModel):
+    cantitate: Decimal = Field(ge=0)
+    pret_benchmark_per_unitate: Decimal = Field(ge=0)
+    oferta_fara_tva: Decimal | None = Field(default=None, ge=0)
+    manual_offer_override: bool = False
+    zile_calendaristice: Decimal = Field(default=1, ge=0)
+    ocupare_zi_percent: Decimal = Field(default=100, ge=0)
+    nr_oameni: Decimal = Field(default=1, ge=0)
+    cost_om_pe_zi: Decimal = Field(default=0, ge=0)
+    coef_noapte: Decimal = Field(default=1, ge=0)
+    cost_variabil_echipament_zi: Decimal = Field(default=0, ge=0)
+    consumabile_directe: Decimal = Field(default=0, ge=0)
+    km: Decimal = Field(default=0, ge=0)
+    consum_l_100km: Decimal = Field(default=0, ge=0)
+    pret_motorina: Decimal = Field(default=0, ge=0)
+    parcari_taxe_cazare: Decimal = Field(default=0, ge=0)
+    subcontractori: Decimal = Field(default=0, ge=0)
+    alte_costuri_directe: Decimal = Field(default=0, ge=0)
+    chirie_depozit: Decimal = Field(default=0, ge=0)
+    leasing: Decimal = Field(default=0, ge=0)
+    chirie_excenter: Decimal = Field(default=0, ge=0)
+    alte_fixe: Decimal = Field(default=0, ge=0)
+    platitor_tva: bool = True
+    tva_percent: Decimal = Field(default=19, ge=0)
+    zile_facturabile_luna: Decimal = Field(default=22, gt=0)
+    valoare_echipamente: Decimal = Field(default=0, ge=0)
+    ani_amortizare: Decimal = Field(default=3, gt=0)
+    zile_utilizare_an: Decimal = Field(default=220, gt=0)
+    rezerva_neprevazute_percent: Decimal = Field(default=12, ge=0)
+    revizite_timp_mort_percent: Decimal = Field(default=5, ge=0)
+    admin_comisioane_percent: Decimal = Field(default=3, ge=0)
+    risc_incasare_percent: Decimal = Field(default=1, ge=0)
+    regim_fiscal: str = "micro"
+    cota_micro_percent: Decimal = Field(default=1, ge=0)
+    cota_profit_percent: Decimal = Field(default=16, ge=0)
+    marja_dorita_percent: Decimal = Field(default=20, ge=0)
+    aplica_dividende: bool = True
+    cota_dividende_percent: Decimal = Field(default=8, ge=0)
+
+    @model_validator(mode="after")
+    def offer_must_be_positive(self):
+        benchmark = self.cantitate * self.pret_benchmark_per_unitate
+        offer = self.oferta_fara_tva if self.manual_offer_override and self.oferta_fara_tva is not None else round(benchmark)
+        if offer <= 0:
+            raise ValueError("Pretul ofertei trebuie sa fie mai mare decat 0.")
+        return self
+
+
+class QuoteCalculationResult(BaseModel):
+    benchmark_total: Decimal
+    offer_without_vat: Decimal
+    equivalent_days: Decimal
+    labor_cost: Decimal
+    variable_equipment_cost: Decimal
+    total_consumables: Decimal
+    transport_cost: Decimal
+    extra_cost: Decimal
+    gross_fixed_costs: Decimal
+    net_fixed_costs: Decimal
+    daily_overhead: Decimal
+    allocated_overhead: Decimal
+    daily_depreciation: Decimal
+    allocated_depreciation: Decimal
+    base_cost: Decimal
+    risk_cost: Decimal
+    internal_cost: Decimal
+    variable_rate: Decimal
+    variable_cost: Decimal
+    recommended_price: Decimal
+    break_even_price: Decimal
+    operational_profit: Decimal
+    company_tax: Decimal
+    net_profit: Decimal
+    real_net_margin: Decimal
+    vat_value: Decimal
+    total_client: Decimal
+    cash_after_dividends: Decimal
+    margin_status: str
+    warnings: list[str] = []
+
+
+class QuoteCreate(BaseModel):
+    client_id: int
+    location_id: int | None = None
+    opportunity_id: int | None = None
+    title: str
+    service_type: str | None = None
+    calculation: QuoteCalculationInput
+
+
+class QuoteRead(BaseModel):
+    id: int
+    client_id: int
+    location_id: int | None
+    opportunity_id: int | None
+    created_by_id: int
+    title: str
+    service_type: str | None
+    quantity: Decimal
+    benchmark_price_per_unit: Decimal
+    benchmark_total: Decimal
+    offer_without_vat: Decimal
+    total_client: Decimal
+    internal_cost: Decimal
+    recommended_price: Decimal
+    break_even_price: Decimal
+    net_profit: Decimal
+    real_net_margin: Decimal
+    margin_status: str
+    input_data: dict
+    result_data: dict
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+

@@ -1,0 +1,42 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.deps import require_roles
+from app.core.security import get_password_hash
+from app.models.user import User
+from app.schemas.user import UserCreate, UserRead, UserUpdate
+
+router = APIRouter(prefix="/users", tags=["Utilizatori"])
+
+
+@router.get("", response_model=list[UserRead])
+def list_users(db: Session = Depends(get_db), _: User = Depends(require_roles("admin", "manager"))):
+    return db.query(User).order_by(User.full_name).all()
+
+
+@router.post("", response_model=UserRead)
+def create_user(payload: UserCreate, db: Session = Depends(get_db), _: User = Depends(require_roles("admin", "manager"))):
+    if db.query(User).filter(User.email == payload.email).first():
+        raise HTTPException(status_code=400, detail="Email deja folosit")
+    user = User(**payload.model_dump(exclude={"password"}), hashed_password=get_password_hash(payload.password))
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.put("/{user_id}", response_model=UserRead)
+def update_user(user_id: int, payload: UserUpdate, db: Session = Depends(get_db), _: User = Depends(require_roles("admin", "manager"))):
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilizator negasit")
+    data = payload.model_dump(exclude_unset=True)
+    password = data.pop("password", None)
+    for key, value in data.items():
+        setattr(user, key, value)
+    if password:
+        user.hashed_password = get_password_hash(password)
+    db.commit()
+    db.refresh(user)
+    return user
