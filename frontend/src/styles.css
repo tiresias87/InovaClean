@@ -91,6 +91,44 @@ button, input, select, textarea {
     padding: 12px 0;
   }
 
+  .print-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #4b5a53;
+  }
+
+  .print-client {
+    margin-top: 18px;
+  }
+
+  .print-lines {
+    width: 100%;
+    margin: 18px 0 24px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .print-lines th,
+  .print-lines td {
+    border-bottom: 1px solid #d4ddd8;
+    padding: 8px 6px;
+    text-align: right;
+  }
+
+  .print-lines th:first-child,
+  .print-lines td:first-child {
+    text-align: left;
+  }
+
+  .print-lines th {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #4b5a53;
+  }
+
   .print-total.strong {
     color: #087d58;
     font-size: 18px;

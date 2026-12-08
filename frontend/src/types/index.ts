@@ -119,6 +119,7 @@ export interface Vehicle {
 
 export interface QuoteResult {
   benchmark_total: number;
+  lines_total: number;
   offer_without_vat: number;
   equivalent_days: number;
   labor_cost: number;

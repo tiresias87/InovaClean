@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calculator, Eraser, Gauge, Play, Printer, Save, Sparkles, Target } from 'lucide-react';
+import { Calculator, Eraser, Gauge, Play, Plus, Printer, Save, Sparkles, Trash2 } from 'lucide-react';
 import { calculateQuote, saveQuote } from '../api/quotes';
 import { list } from '../api/resources';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -10,11 +10,15 @@ import {
   calculatePreview,
   defaultQuoteInput,
   demoQuoteInput,
+  emptyLine,
   inclusionOptions,
   jobHints,
   jobTypes,
+  lineTotal,
   parseConsoleCommand,
+  toApiInput,
   type QuoteInput,
+  type QuoteLine,
 } from '../utils/pricing';
 
 type InclusionKey = typeof inclusionOptions[number][0];
@@ -90,6 +94,7 @@ const help = [
   'recomandat - aplica pretul recomandat',
   'benchmark - aplica pretul cantitate x benchmark',
   'pret 6000, profit 30, oameni 3, zile 2, ocupare 50',
+  'lucrare - adauga un rand nou de lucrare (nume, cantitate, pret/unitate)',
   'km 120, echipament 30000, ani 3, tva 21',
   'micro / impozit profit - schimba regimul fiscal',
 ];
@@ -114,11 +119,11 @@ export default function QuoteCalculatorPage() {
 
   useEffect(() => { list<Client>('/clients').then(setClients); }, []);
   useEffect(() => {
-    if (input.oferta_fara_tva <= 0 && input.cantitate * input.pret_benchmark_per_unitate <= 0) {
+    if (preview.offer_without_vat <= 0) {
       setResult(preview);
       return;
     }
-    const timer = setTimeout(() => calculateQuote(input).then(setResult).catch(() => setResult(preview)), 350);
+    const timer = setTimeout(() => calculateQuote(toApiInput(input)).then(setResult).catch(() => setResult(preview)), 350);
     return () => clearTimeout(timer);
   }, [input, preview]);
 
@@ -130,8 +135,26 @@ export default function QuoteCalculatorPage() {
     setInput((current) => ({ ...current, ...values }));
   }
 
+  // Lucrari adaugate manual: orice modificare face ca pretul ofertei sa urmeze totalul lucrarilor.
+  // Un pret pus de mana dupa aceea apare pe oferta tiparita ca "Ajustare pret".
+  function setLines(lines: QuoteLine[]) {
+    patch({ lucrari: lines, manual_offer_override: false });
+  }
+
+  function addLine() {
+    setLines([...input.lucrari, emptyLine()]);
+  }
+
+  function updateLine(index: number, values: Partial<QuoteLine>) {
+    setLines(input.lucrari.map((line, i) => (i === index ? { ...line, ...values } : line)));
+  }
+
+  function removeLine(index: number) {
+    setLines(input.lucrari.filter((_, i) => i !== index));
+  }
+
   function applyBenchmark() {
-    const price = Math.round(input.cantitate * input.pret_benchmark_per_unitate);
+    const price = Math.round(preview.benchmark_total);
     patch({ oferta_fara_tva: price, manual_offer_override: true });
     log(`Benchmark aplicat -> ${ron(price)}`);
   }
@@ -152,11 +175,12 @@ export default function QuoteCalculatorPage() {
     log(`> ${raw}`);
     const command = parseConsoleCommand(raw);
     if (command.type === 'help') log(help);
+    else if (command.type === 'add_line') { addLine(); log('Rand nou de lucrare adaugat.'); }
     else if (command.type === 'demo') { setInput(demoQuoteInput); log('Completare demo aplicata.'); }
     else if (command.type === 'reset') reset();
     else if (command.type === 'recommended') applyRecommended();
     else if (command.type === 'benchmark') applyBenchmark();
-    else if (command.type === 'test') log(['Teste rapide:', `Benchmark: ${ron(input.cantitate * input.pret_benchmark_per_unitate)}`, `Transport: ${ron(result.transport_cost)}`, `Status marja: ${result.margin_status}`]);
+    else if (command.type === 'test') log(['Teste rapide:', `Benchmark: ${ron(preview.benchmark_total)}`, `Transport: ${ron(result.transport_cost)}`, `Status marja: ${result.margin_status}`]);
     else if (command.type === 'tax_regime') { patch({ regim_fiscal: command.value }); log(`Regim schimbat -> ${command.value}`); }
     else if (command.type === 'set') { patch({ [command.field]: command.value, ...(command.field === 'oferta_fara_tva' ? { manual_offer_override: true } : {}) }); log(`${command.field} -> ${command.value}`); }
     else if (command.type === 'unknown') log(`Comanda necunoscuta: "${command.raw}". Tasteaza "help".`);
@@ -165,12 +189,25 @@ export default function QuoteCalculatorPage() {
 
   async function save() {
     if (!clientId) return alert('Selecteaza clientul pentru oferta.');
-    await saveQuote({ client_id: Number(clientId), title, service_type: jobType || 'custom', calculation: input });
-    log('Oferta salvata in CRM.');
+    if (preview.offer_without_vat <= 0) return alert('Pretul ofertei trebuie sa fie mai mare decat 0.');
+    const incluziuni = showInclusions ? inclusionOptions.filter(([key]) => inclusions[key]).map(([key]) => key) : [];
+    try {
+      await saveQuote({ client_id: Number(clientId), title, service_type: jobType || 'custom', calculation: { ...toApiInput(input), incluziuni } });
+      log('Oferta salvata in CRM.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'eroare necunoscuta';
+      log(`Oferta NU a fost salvata: ${message}`);
+      alert(`Oferta nu a fost salvata: ${message}`);
+    }
   }
 
   const totalBreakdown = costRows.reduce((sum, row) => sum + (row.key === 'transport_extra' ? result.transport_cost + result.extra_cost : Number(result[row.key])), 0);
-  const selectedJob = jobTypes.find(([key]) => key === jobType)?.[1] || 'Lucrare personalizata';
+  const selectedJob = jobType && jobType !== 'custom' ? jobTypes.find(([key]) => key === jobType)?.[1] || 'Lucrare personalizata' : 'Lucrare personalizata';
+  const showInclusions = jobType === 'retail';
+  const hasLines = input.lucrari.length > 0;
+  const priceAdjustment = Math.round((preview.offer_without_vat - preview.lines_total) * 100) / 100;
+  const clientName = clients.find((client) => String(client.id) === clientId)?.company_name;
+  const today = new Date().toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <div className="pricing-console grid gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(380px,.92fr)]">
@@ -195,9 +232,14 @@ export default function QuoteCalculatorPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs text-slate-400 sm:col-span-2">Tip lucrare<select className="input mt-1" value={jobType} onChange={(e) => setJobType(e.target.value)}>{jobTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             {jobHints[jobType] && <div className="rounded-lg border border-cyanx/20 bg-cyanx/10 p-3 text-xs text-cyanx sm:col-span-2">{jobHints[jobType]}</div>}
-            {jobType === 'retail' && <div className="grid gap-2 sm:col-span-2 sm:grid-cols-3">{inclusionOptions.map(([key, label]) => <label className="flex items-center gap-2 text-xs" key={key}><input type="checkbox" checked={inclusions[key]} onChange={(e) => setInclusions({ ...inclusions, [key]: e.target.checked })} /> {label}</label>)}</div>}
-            <NumericField label="Cantitate / unitati" field="cantitate" input={input} patch={patch} />
-            <NumericField label="Pret benchmark / unitate" field="pret_benchmark_per_unitate" input={input} patch={patch} step={.5} />
+            {showInclusions && <div className="grid gap-2 sm:col-span-2 sm:grid-cols-3">{inclusionOptions.map(([key, label]) => <label className="flex items-center gap-2 text-xs" key={key}><input type="checkbox" checked={inclusions[key]} onChange={(e) => setInclusions({ ...inclusions, [key]: e.target.checked })} /> {label}</label>)}</div>}
+            <LinesEditor lines={input.lucrari} total={preview.lines_total} onAdd={addLine} onUpdate={updateLine} onRemove={removeLine} />
+            {hasLines
+              ? <p className="text-xs text-slate-400 sm:col-span-2">Benchmark-ul se calculeaza din lucrarile de mai sus. Cantitatea si pretul / unitate de mai jos nu se mai folosesc.</p>
+              : <>
+                <NumericField label="Cantitate / unitati" field="cantitate" input={input} patch={patch} />
+                <NumericField label="Pret benchmark / unitate" field="pret_benchmark_per_unitate" input={input} patch={patch} step={.5} />
+              </>}
             <NumericField label="Pret oferta fara TVA" field="oferta_fara_tva" input={input} patch={(values) => patch({ ...values, manual_offer_override: true })} />
             <label className="text-xs text-slate-400">Marja oferta calculata<input className="input mt-1" readOnly value={pct(result.real_net_margin)} /></label>
             <NumericField label="Marja neta dorita %" field="marja_dorita_percent" input={input} patch={patch} />
@@ -255,15 +297,47 @@ export default function QuoteCalculatorPage() {
 
       <section className="print-offer hidden">
         <h1>InovaClean</h1>
+        <div className="print-meta"><span>Oferta de pret</span><span>{today}</span></div>
+        {clientName && <p className="print-client">Catre: <b>{clientName}</b></p>}
         <h2>{title}</h2>
         <p>{selectedJob}</p>
-        <ul>{inclusionOptions.filter(([key]) => inclusions[key]).map(([key, label]) => <li key={key}>{label}</li>)}</ul>
-        <div className="print-total"><span>Oferta fara TVA</span><b>{ron(result.offer_without_vat)}</b></div>
-        <div className="print-total"><span>TVA ({input.platitor_tva ? `${input.tva_percent}%` : 'neplatitor'})</span><b>{ron(result.vat_value)}</b></div>
-        <div className="print-total strong"><span>Total client</span><b>{ron(result.total_client)}</b></div>
+        {hasLines && <table className="print-lines">
+          <thead><tr><th>Lucrare</th><th>Cantitate</th><th>Pret / unitate</th><th>Total fara TVA</th></tr></thead>
+          <tbody>
+            {input.lucrari.map((line, index) => <tr key={index}><td>{line.nume.trim() || `Lucrare ${index + 1}`}</td><td>{qty(line.cantitate)} {line.unitate || 'mp'}</td><td>{lei(line.pret_unitar)}</td><td>{lei(lineTotal(line))}</td></tr>)}
+            {priceAdjustment !== 0 && <tr><td colSpan={3}>Ajustare pret</td><td>{lei(priceAdjustment)}</td></tr>}
+          </tbody>
+        </table>}
+        {showInclusions && <ul>{inclusionOptions.filter(([key]) => inclusions[key]).map(([key, label]) => <li key={key}>{label}</li>)}</ul>}
+        <div className="print-total"><span>Oferta fara TVA</span><b>{lei(result.offer_without_vat)}</b></div>
+        <div className="print-total"><span>TVA ({input.platitor_tva ? `${input.tva_percent}%` : 'neplatitor'})</span><b>{lei(result.vat_value)}</b></div>
+        <div className="print-total strong"><span>Total client</span><b>{lei(result.total_client)}</b></div>
       </section>
     </div>
   );
+}
+
+const qty = (value: number) => new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 }).format(value || 0);
+const lei = (value: number) => new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value || 0);
+
+function LinesEditor({ lines, total, onAdd, onUpdate, onRemove }: { lines: QuoteLine[]; total: number; onAdd: () => void; onUpdate: (index: number, values: Partial<QuoteLine>) => void; onRemove: (index: number) => void }) {
+  return <div className="grid gap-2 sm:col-span-2">
+    <div className="flex items-center justify-between">
+      <span className="text-xs font-semibold uppercase text-slate-400">Lucrari adaugate manual</span>
+      <button type="button" className="btn-ghost" onClick={onAdd}><Plus size={16} /> Adauga lucrare</button>
+    </div>
+    {lines.length === 0 && <p className="text-xs text-slate-500">Nicio lucrare adaugata. Folosesti cantitatea si pretul benchmark de mai jos, sau adaugi lucrari cu nume, cantitate si pret.</p>}
+    {lines.map((line, index) => <div key={index} className="grid grid-cols-2 items-end gap-2 rounded-lg border border-white/10 p-2 sm:grid-cols-[minmax(0,2fr)_90px_70px_100px_100px_auto]">
+      <label className="col-span-2 text-xs text-slate-400 sm:col-span-1">Lucrare<input className="input mt-1" placeholder="ex. Pardoseli hala" value={line.nume} onChange={(e) => onUpdate(index, { nume: e.target.value })} /></label>
+      <label className="text-xs text-slate-400">Cantitate<input className="input mt-1" type="number" min="0" step="1" value={line.cantitate} onChange={(e) => onUpdate(index, { cantitate: Number(e.target.value) })} /></label>
+      <label className="text-xs text-slate-400">Unitate<input className="input mt-1" list="quote-units" value={line.unitate} onChange={(e) => onUpdate(index, { unitate: e.target.value })} /></label>
+      <label className="text-xs text-slate-400">Pret / unitate<input className="input mt-1" type="number" min="0" step=".5" value={line.pret_unitar} onChange={(e) => onUpdate(index, { pret_unitar: Number(e.target.value) })} /></label>
+      <div className="text-xs text-slate-400">Total<div className="mt-1 py-2 font-semibold text-white">{lei(lineTotal(line))}</div></div>
+      <button type="button" className="btn-ghost justify-self-end" title="Sterge lucrarea" onClick={() => onRemove(index)}><Trash2 size={16} /></button>
+    </div>)}
+    <datalist id="quote-units"><option value="mp" /><option value="ml" /><option value="buc" /><option value="ore" /><option value="lucrare" /></datalist>
+    {lines.length > 0 && <div className="flex justify-between text-sm"><span className="text-slate-400">Total lucrari fara TVA</span><b className="text-cyanx">{lei(total)}</b></div>}
+  </div>;
 }
 
 function NumericField({ label, field, input, patch, step = 1 }: { label: string; field: NumericField; input: QuoteInput; patch: (values: Partial<QuoteInput>) => void; step?: number }) {

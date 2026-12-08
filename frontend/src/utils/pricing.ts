@@ -1,10 +1,25 @@
 import type { QuoteResult } from '../types';
 
+export type QuoteLine = {
+  nume: string;
+  cantitate: number;
+  unitate: string;
+  pret_unitar: number;
+};
+
 export type QuoteInput = typeof defaultQuoteInput;
+
+export const emptyLine = (): QuoteLine => ({ nume: '', cantitate: 0, unitate: 'mp', pret_unitar: 0 });
+
+export const lineTotal = (line: QuoteLine) => line.cantitate * line.pret_unitar;
+
+export const linesTotal = (lines: QuoteLine[]) => lines.reduce((sum, line) => sum + lineTotal(line), 0);
 
 export const defaultQuoteInput = {
   cantitate: 0,
   pret_benchmark_per_unitate: 0,
+  lucrari: [] as QuoteLine[],
+  incluziuni: [] as string[],
   oferta_fara_tva: 0,
   manual_offer_override: false,
   zile_calendaristice: 0,
@@ -120,7 +135,7 @@ export function buildScenarios(input: QuoteInput, result: QuoteResult) {
   const micro = rate(input.cota_micro_percent);
   const profit = rate(input.cota_profit_percent);
   const priceFor = (margin: number) => recommended(result.internal_cost, variableRate, input.regim_fiscal, micro, profit, margin);
-  const benchmark = Math.round(input.cantitate * input.pret_benchmark_per_unitate);
+  const benchmark = Math.round(result.benchmark_total);
   return [
     { id: 'break_even', label: 'Break-even', price: result.break_even_price, margin: 0 },
     { id: 'minimum', label: 'Minim 20%', price: priceFor(.2), margin: .2 },
@@ -131,7 +146,7 @@ export function buildScenarios(input: QuoteInput, result: QuoteResult) {
 }
 
 export type ConsoleCommand =
-  | { type: 'help' | 'demo' | 'reset' | 'recommended' | 'benchmark' | 'test' }
+  | { type: 'help' | 'demo' | 'reset' | 'recommended' | 'benchmark' | 'test' | 'add_line' }
   | { type: 'tax_regime'; value: 'micro' | 'profit' }
   | { type: 'set'; field: keyof QuoteInput; value: number }
   | { type: 'unknown'; raw: string };
@@ -146,6 +161,7 @@ export function parseConsoleCommand(raw: string): ConsoleCommand {
     recomandat: { type: 'recommended' },
     benchmark: { type: 'benchmark' },
     test: { type: 'test' },
+    lucrare: { type: 'add_line' },
     micro: { type: 'tax_regime', value: 'micro' },
     'impozit profit': { type: 'tax_regime', value: 'profit' },
   };
@@ -168,7 +184,8 @@ export function parseConsoleCommand(raw: string): ConsoleCommand {
 }
 
 export function calculatePreview(input: typeof defaultQuoteInput): QuoteResult {
-  const benchmark = input.cantitate * input.pret_benchmark_per_unitate;
+  const lines = input.lucrari.length ? linesTotal(input.lucrari) : 0;
+  const benchmark = input.lucrari.length ? lines : input.cantitate * input.pret_benchmark_per_unitate;
   const offer = input.manual_offer_override ? input.oferta_fara_tva : Math.round(benchmark);
   const equivalent = input.zile_calendaristice * input.ocupare_zi_percent / 100;
   const labor = input.nr_oameni * input.cost_om_pe_zi * equivalent * Math.max(input.coef_noapte, 1);
@@ -198,6 +215,7 @@ export function calculatePreview(input: typeof defaultQuoteInput): QuoteResult {
   const recommendedPrice = recommended(internal, variableRate, input.regim_fiscal, micro, profit, target);
   return {
     benchmark_total: money(benchmark),
+    lines_total: money(lines),
     offer_without_vat: money(offer),
     equivalent_days: money(equivalent),
     labor_cost: money(labor),
@@ -221,7 +239,7 @@ export function calculatePreview(input: typeof defaultQuoteInput): QuoteResult {
     operational_profit: money(operational),
     company_tax: money(tax),
     net_profit: money(net),
-    real_net_margin: money(margin),
+    real_net_margin: Math.round(margin * 10000) / 10000,
     vat_value: money(vat),
     total_client: money(offer + vat),
     cash_after_dividends: money(input.aplica_dividende && net > 0 ? net * (1 - rate(input.cota_dividende_percent)) : net),
@@ -229,5 +247,12 @@ export function calculatePreview(input: typeof defaultQuoteInput): QuoteResult {
     warnings: recommendedPrice <= 0 && internal > 0
       ? ['Combinatia de taxe, costuri variabile si marja este imposibil de atins matematic.']
       : [],
+  };
+}
+
+export function toApiInput(input: QuoteInput) {
+  return {
+    ...input,
+    lucrari: input.lucrari.map((line, index) => ({ ...line, nume: line.nume.trim() || `Lucrare ${index + 1}`, unitate: line.unitate.trim() || 'mp' })),
   };
 }

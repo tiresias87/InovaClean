@@ -27,7 +27,7 @@ class Quote(TimestampMixin, Base):
     offer_without_vat: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
     manual_offer_override: Mapped[bool] = mapped_column(Boolean, default=False)
     vat_payer: Mapped[bool] = mapped_column(Boolean, default=True)
-    vat_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=19)
+    vat_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=21)
     total_client: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
     internal_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
     recommended_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
