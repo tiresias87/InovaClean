@@ -79,12 +79,12 @@ const groups: { title: string; hint?: string; fields: { field: NumericField; lab
 
 const costRows: { label: string; key: keyof QuoteResult | 'transport_extra' }[] = [
   { label: 'Manoperă', key: 'labor_cost' },
-  { label: 'Consumabile + echipament', key: 'total_consumables' },
+  { label: 'Consumabile', key: 'total_consumables' },
   { label: 'Transport + extra', key: 'transport_extra' },
-  { label: 'Overhead alocat', key: 'allocated_overhead' },
+  { label: 'Overhead', key: 'allocated_overhead' },
   { label: 'Amortizare', key: 'allocated_depreciation' },
   { label: 'Risc + revizite', key: 'risk_cost' },
-  { label: 'Comisioane + risc încasare', key: 'variable_cost' },
+  { label: 'Comisioane', key: 'variable_cost' },
 ];
 
 const breakdownColors = ['#0F3D2E', '#1E8A63', '#5CC49A', '#2F6F59', '#A7DFC6', '#7A8F86', '#D6EFE3'];
@@ -111,7 +111,7 @@ export default function QuoteCalculatorPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [clientId, setClientId] = useState('');
   const [jobType, setJobType] = useState('');
-  const [title, setTitle] = useState('Oferta servicii InovaClean');
+  const [title, setTitle] = useState('Ofertă servicii Innova Clean');
   const [inclusions, setInclusions] = useState<Record<InclusionKey, boolean>>({ floors: true, windows: true, furniture: false, sanitary: false, kitchen: false, debris: false });
   const preview = useMemo(() => calculatePreview(input), [input]);
   const [result, setResult] = useState<QuoteResult>(preview);
@@ -239,7 +239,7 @@ export default function QuoteCalculatorPage() {
       <section aria-label="Indicatori" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Preț ofertă fără TVA" value={ron(result.offer_without_vat)} sub={`Total client ${ron(result.total_client)} cu TVA`} />
         <Kpi label="Cost intern" value={ron(result.internal_cost)} sub={`Overhead ${ron(result.allocated_overhead)} · amortizare ${ron(result.allocated_depreciation)}`} />
-        <Kpi label="Profit net" value={ron(result.net_profit)} sub={`Impozit firmă ${ron(result.company_tax)}`} tone={result.net_profit > 0 ? 'good' : 'bad'} />
+        <Kpi label="Profit net" value={ron(result.net_profit)} sub={`Impozit firmă ${ron(result.company_tax)}`} tone={result.offer_without_vat <= 0 ? undefined : result.net_profit > 0 ? 'good' : 'bad'} />
         <div className="rounded-2xl bg-forest p-5 text-white">
           <div className="text-sm font-semibold text-[#B9E5D0]">Marjă netă</div>
           <div className="mt-2 text-[30px] font-extrabold tracking-tight">{pct(result.real_net_margin)}</div>
@@ -305,7 +305,7 @@ export default function QuoteCalculatorPage() {
           </section>
 
           <section className="card grid gap-4 p-6" aria-label="Structura costului">
-            <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-extrabold tracking-tight">Unde se duc banii</h2><StatusBadge status={result.margin_status} /></div>
+            <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-extrabold tracking-tight">Unde se duc banii</h2>{result.offer_without_vat > 0 && <StatusBadge status={result.margin_status} />}</div>
             <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-lg bg-canvas">
               {breakdown.map((row) => <div key={row.label} title={`${row.label}: ${ron(row.value)}`} style={{ width: `${totalBreakdown ? row.value / totalBreakdown * 100 : 0}%`, background: row.color }} />)}
             </div>

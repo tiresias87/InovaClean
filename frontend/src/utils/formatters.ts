@@ -4,6 +4,9 @@ export const ron = (value: number | string | undefined) =>
 export const pct = (value: number | string | undefined) => `${(Number(value || 0) * 100).toFixed(1)}%`;
 
 export const statusLabel: Record<string, string> = {
+  verde: 'Marjă bună',
+  galben: 'Sub țintă',
+  rosu: 'Pierdere',
   activ: 'Activ',
   inactiv: 'Inactiv',
   noua: 'Noua',
