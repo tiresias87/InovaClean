@@ -74,26 +74,26 @@ export const demoQuoteInput: QuoteInput = {
 };
 
 export const jobTypes = [
-  ['', 'Selecteaza'],
-  ['geamuri', 'Spalare geamuri / vitrine'],
-  ['constructor', 'Curatenie dupa constructor / pardoseli'],
-  ['casa', 'Curatenie generala casa'],
+  ['', 'Alege tipul lucrării'],
+  ['geamuri', 'Spălare geamuri / vitrine'],
+  ['constructor', 'Curățenie după constructor / pardoseli'],
+  ['casa', 'Curățenie generală casă'],
   ['solar', 'Panouri solare'],
-  ['fatade', 'Fatade / soft wash / exterior'],
-  ['pavaje', 'Spalare pavaje'],
-  ['retail', 'Retail / magazin - curatenie generala'],
-  ['contract', 'Contract lunar spatiu comercial'],
-  ['custom', 'Custom / lucrare speciala'],
+  ['fatade', 'Fațade / soft wash / exterior'],
+  ['pavaje', 'Spălare pavaje'],
+  ['retail', 'Retail / magazin – curățenie generală'],
+  ['contract', 'Contract lunar spațiu comercial'],
+  ['custom', 'Lucrare specială (personalizată)'],
 ] as const;
 
 export const jobHints: Record<string, string> = {
-  geamuri: 'Benchmark: aproximativ 10 lei/mp. Pentru 2 lucrari/zi foloseste ocupare 50%.',
-  constructor: 'Benchmark: 4 lei/mp pentru pardoseli. Ajusteaza dupa gradul de murdarie.',
-  casa: 'Benchmark casa: aproximativ 3.500 lei.',
-  solar: 'Benchmark: aproximativ 500 lei/casa.',
-  fatade: 'Benchmark minim urmarit: 3.000 lei/lucrare.',
-  pavaje: 'Benchmark: minim 8 lei/mp si minim 100 mp.',
-  retail: 'Benchmark discutat: 2.850 lei + TVA pe magazin.',
+  geamuri: 'Preț de piață: aproximativ 10 lei/mp. Pentru 2 lucrări pe zi folosește ocupare 50%.',
+  constructor: 'Preț de piață: 4 lei/mp pentru pardoseli. Ajustează după gradul de murdărie.',
+  casa: 'Preț de piață pentru casă: aproximativ 3.500 lei.',
+  solar: 'Preț de piață: aproximativ 500 lei/casă.',
+  fatade: 'Preț minim urmărit: 3.000 lei/lucrare.',
+  pavaje: 'Preț de piață: minimum 8 lei/mp și minimum 100 mp.',
+  retail: 'Preț discutat: 2.850 lei + TVA pe magazin.',
 };
 
 export const inclusionOptions = [
@@ -101,7 +101,7 @@ export const inclusionOptions = [
   ['windows', 'Geamuri'],
   ['furniture', 'Mobilier'],
   ['sanitary', 'Grup sanitar'],
-  ['kitchen', 'Bucatarie'],
+  ['kitchen', 'Bucătărie'],
   ['debris', 'Debarasare resturi'],
 ] as const;
 
@@ -137,11 +137,11 @@ export function buildScenarios(input: QuoteInput, result: QuoteResult) {
   const priceFor = (margin: number) => recommended(result.internal_cost, variableRate, input.regim_fiscal, micro, profit, margin);
   const benchmark = Math.round(result.benchmark_total);
   return [
-    { id: 'break_even', label: 'Break-even', price: result.break_even_price, margin: 0 },
+    { id: 'break_even', label: 'Prag de rentabilitate', price: result.break_even_price, margin: 0 },
     { id: 'minimum', label: 'Minim 20%', price: priceFor(.2), margin: .2 },
-    { id: 'target', label: 'Tinta', price: result.recommended_price, margin: rate(input.marja_dorita_percent) },
+    { id: 'target', label: 'Țintă', price: result.recommended_price, margin: rate(input.marja_dorita_percent) },
     { id: 'strong', label: 'Puternic 30%', price: priceFor(.3), margin: .3 },
-    { id: 'benchmark', label: 'Benchmark', price: benchmark, margin: marginAtPrice(input, result, benchmark) },
+    { id: 'benchmark', label: 'Preț de piață', price: benchmark, margin: marginAtPrice(input, result, benchmark) },
   ];
 }
 
@@ -245,7 +245,7 @@ export function calculatePreview(input: typeof defaultQuoteInput): QuoteResult {
     cash_after_dividends: money(input.aplica_dividende && net > 0 ? net * (1 - rate(input.cota_dividende_percent)) : net),
     margin_status: margin >= target ? 'verde' : margin > 0 ? 'galben' : 'rosu',
     warnings: recommendedPrice <= 0 && internal > 0
-      ? ['Combinatia de taxe, costuri variabile si marja este imposibil de atins matematic.']
+      ? ['Combinația de taxe, costuri variabile și marjă este imposibil de atins matematic.']
       : [],
   };
 }

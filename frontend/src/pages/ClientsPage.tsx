@@ -3,6 +3,15 @@ import { create, list, update } from '../api/resources';
 import StatusBadge from '../components/ui/StatusBadge';
 import type { Client } from '../types';
 
+const clientFields: { key: 'company_name' | 'cui' | 'phone' | 'email' | 'contact_person' | 'billing_address'; label: string; type?: string; placeholder?: string }[] = [
+  { key: 'company_name', label: 'Nume companie', placeholder: 'ex. Nova Office SRL' },
+  { key: 'cui', label: 'CUI', placeholder: 'ex. RO12345678' },
+  { key: 'contact_person', label: 'Persoană de contact' },
+  { key: 'phone', label: 'Telefon', type: 'tel' },
+  { key: 'email', label: 'E-mail', type: 'email' },
+  { key: 'billing_address', label: 'Adresă de facturare' },
+];
+
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [form, setForm] = useState({ company_name: '', cui: '', phone: '', email: '', contact_person: '', billing_address: '' });
@@ -10,7 +19,7 @@ export default function ClientsPage() {
   useEffect(() => { load(); }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    await create('/clients', { ...form, locations: [{ name: 'Sediu principal', address: form.billing_address || 'Adresa de completat', is_primary: true }] });
+    await create('/clients', { ...form, locations: [{ name: 'Sediu principal', address: form.billing_address || 'Adresă de completat', is_primary: true }] });
     setForm({ company_name: '', cui: '', phone: '', email: '', contact_person: '', billing_address: '' });
     load();
   }
@@ -18,8 +27,8 @@ export default function ClientsPage() {
     <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
       <form onSubmit={submit} className="card p-4">
         <h2 className="mb-3 font-semibold">Client nou</h2>
-        {Object.entries(form).map(([key, value]) => <input key={key} className="input mb-2" placeholder={key.replaceAll('_', ' ')} value={value} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />)}
-        <button className="btn-primary w-full">Salveaza client</button>
+        <div className="grid gap-3">{clientFields.map((field) => <label key={field.key} className="text-sm font-semibold text-[#4A5B54]">{field.label}<input className="input mt-1.5" type={field.type || 'text'} placeholder={field.placeholder} required={field.key === 'company_name'} value={form[field.key]} onChange={(e) => setForm({ ...form, [field.key]: e.target.value })} /></label>)}</div>
+        <button className="btn-primary mt-4 w-full">Salvează clientul</button>
       </form>
       <div className="card overflow-hidden">
         {clients.map((client) => (
@@ -29,7 +38,7 @@ export default function ClientsPage() {
               <StatusBadge status={client.status} />
             </div>
             <div className="mt-3 flex gap-2">
-              <button className="btn-ghost" onClick={() => update(`/clients/${client.id}`, { status: client.status === 'activ' ? 'inactiv' : 'activ' }).then(load)}>Schimba status</button>
+              <button className="btn-ghost" onClick={() => update(`/clients/${client.id}`, { status: client.status === 'activ' ? 'inactiv' : 'activ' }).then(load)}>Schimbă statusul</button>
             </div>
           </div>
         ))}

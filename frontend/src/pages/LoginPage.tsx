@@ -29,7 +29,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
     event.preventDefault();
     setError('');
     if (needsSetup) {
-      if (password.length < 8) return setError('Parola trebuie sa aiba minim 8 caractere.');
+      if (password.length < 8) return setError('Parola trebuie să aibă minimum 8 caractere.');
       if (password !== confirm) return setError('Parolele nu coincid.');
     }
     setLoading(true);
@@ -37,7 +37,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
       if (needsSetup) await runSetup(fullName, email, password);
       await signIn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Autentificare esuata');
+      setError(err instanceof Error ? err.message : 'Autentificare eșuată');
     } finally {
       setLoading(false);
     }
@@ -48,15 +48,15 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
       <form onSubmit={submit} className="card w-full max-w-md p-6">
         <div className="mb-6">
           <img src="/innova-clean-logo.png" alt="Innova Clean" className="mb-3 h-12 w-auto" />
-          <div className="text-sm font-semibold text-cyanx">{needsSetup ? 'Configurare initiala - creeaza contul de administrator' : 'Autentificare'}</div>
+          <div className="text-sm font-semibold text-cyanx">{needsSetup ? 'Configurare inițială – creează contul de administrator' : 'Autentificare'}</div>
         </div>
-        {needsSetup && <p className="mb-4 text-xs text-muted">Aplicatia nu are inca niciun cont. Contul creat acum va fi administratorul. Acest formular apare o singura data.</p>}
+        {needsSetup && <p className="mb-4 text-xs text-muted">Aplicația nu are încă niciun cont. Contul creat acum va fi administratorul. Acest formular apare o singură dată.</p>}
         {needsSetup && <label className="mb-3 block text-sm">
           Nume complet
           <input className="input mt-1" value={fullName} onChange={(e) => setFullName(e.target.value)} required minLength={2} />
         </label>}
         <label className="mb-3 block text-sm">
-          Email
+          E-mail
           <input className="input mt-1" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label className="mb-4 block text-sm">
@@ -64,11 +64,11 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
           <input className="input mt-1" type="password" autoComplete={needsSetup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
         {needsSetup && <label className="mb-4 block text-sm">
-          Confirma parola
+          Confirmă parola
           <input className="input mt-1" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         </label>}
         {error && <div className="mb-3 rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-700">{error}</div>}
-        <button className="btn-primary w-full" disabled={loading}>{loading ? 'Se conecteaza...' : needsSetup ? 'Creeaza contul si intra' : 'Intra in aplicatie'}</button>
+        <button className="btn-primary w-full" disabled={loading}>{loading ? 'Se conectează...' : needsSetup ? 'Creează contul și intră' : 'Intră în aplicație'}</button>
         {showDemoAccounts && !needsSetup && <div className="mt-5 grid gap-2 text-xs text-muted">
           <button type="button" className="text-left" onClick={() => { setEmail('admin@inovaclean.ro'); setPassword('Admin123!'); }}>Admin: admin@inovaclean.ro / Admin123!</button>
           <button type="button" className="text-left" onClick={() => { setEmail('manager@inovaclean.ro'); setPassword('Manager123!'); }}>Manager: manager@inovaclean.ro / Manager123!</button>

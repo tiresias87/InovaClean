@@ -7,21 +7,21 @@ import { ron } from '../utils/formatters';
 export default function DashboardPage() {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
-  useEffect(() => { api('/dashboard/manager').then(setData).catch((err) => setError(err instanceof Error ? err.message : 'Dashboard indisponibil')); }, []);
+  useEffect(() => { api('/dashboard/manager').then(setData).catch((err) => setError(err instanceof Error ? err.message : 'Panoul nu poate fi încărcat')); }, []);
   if (error) return <div className="card border-red-400/30 p-5 text-red-700">{error}</div>;
-  if (!data) return <div className="card p-5">Se incarca dashboard-ul...</div>;
+  if (!data) return <div className="card p-5">Se încarcă panoul...</div>;
   return (
     <div className="grid gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Clienti" value={data.total_clients} icon={<Users size={18} />} />
-        <StatCard label="Oportunitati active" value={data.active_opportunities} icon={<BarChart3 size={18} />} />
-        <StatCard label="Comenzi luna" value={data.orders_month} icon={<Package size={18} />} />
-        <StatCard label="Venit luna" value={ron(data.revenue_month)} icon={<BarChart3 size={18} />} />
+        <StatCard label="Clienți" value={data.total_clients} icon={<Users size={18} />} />
+        <StatCard label="Oportunități active" value={data.active_opportunities} icon={<BarChart3 size={18} />} />
+        <StatCard label="Comenzi luna aceasta" value={data.orders_month} icon={<Package size={18} />} />
+        <StatCard label="Venit luna aceasta" value={ron(data.revenue_month)} icon={<BarChart3 size={18} />} />
         <StatCard label="Servicii azi" value={data.services_today} icon={<CalendarDays size={18} />} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-4">
-          <h2 className="mb-3 font-semibold text-ink">Activitate recenta</h2>
+          <h2 className="mb-3 font-semibold text-ink">Activitate recentă</h2>
           <div className="space-y-3">{data.activities.map((a: any, index: number) => <div key={index} className="rounded-lg bg-canvas p-3 text-sm"><b>{a.user}</b><div className="text-slate-700">{a.description}</div></div>)}</div>
         </section>
         <section className="card p-4">

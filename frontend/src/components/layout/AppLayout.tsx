@@ -1,9 +1,10 @@
 import { BarChart3, Calculator, CalendarDays, Car, LogOut, Package, Settings, Users, WalletCards } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { User } from '../../types';
+import { roleLabel } from '../../utils/labels';
 
 const nav = [
-  { id: 'dashboard', label: 'Dashboard', icon: BarChart3, roles: ['admin', 'agent'] },
+  { id: 'dashboard', label: 'Panou principal', icon: BarChart3, roles: ['admin', 'agent'] },
   { id: 'clients', label: 'Clienți', icon: Users, roles: ['admin', 'agent'] },
   { id: 'opportunities', label: 'Oportunități', icon: WalletCards, roles: ['admin', 'agent'] },
   { id: 'calculator', label: 'Calculator ofertare', icon: Calculator, roles: ['admin', 'manager', 'agent'] },
@@ -42,9 +43,9 @@ export default function AppLayout({ user, page, setPage, onLogout, children }: {
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
               <div className="text-sm font-bold">{user.full_name}</div>
-              <div className="text-xs text-muted">{user.role}</div>
+              <div className="text-xs text-muted">{roleLabel[user.role] || user.role}</div>
             </div>
-            <button className="btn-ghost" onClick={onLogout} title="Iesire" aria-label="Iesire">
+            <button className="btn-ghost" onClick={onLogout} title="Ieșire" aria-label="Ieșire">
               <LogOut size={18} />
             </button>
           </div>

@@ -29,7 +29,31 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       localStorage.removeItem('inovaclean_user');
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
-    throw new Error(detail.detail || `A aparut o eroare (cod ${response.status})`);
+    throw new Error(errorMessage(detail.detail, response.status));
   }
   return response.json();
+}
+
+// Serverul valideaza datele si, la campuri gresite, raspunde cu o lista de erori in engleza.
+// Utilizatorul vede un mesaj in romana care spune ce camp trebuie corectat.
+const fieldNames: Record<string, string> = {
+  company_name: 'Nume companie', cui: 'CUI', phone: 'Telefon', email: 'E-mail', contact_person: 'Persoană de contact',
+  billing_address: 'Adresă de facturare', full_name: 'Nume complet', password: 'Parolă', role: 'Rol', name: 'Denumire',
+  license_plate: 'Nr. de înmatriculare', brand: 'Marcă', model: 'Model', current_km: 'Kilometraj', itp_expiry_date: 'ITP expiră pe',
+  title: 'Titlu', client_id: 'Client', estimated_value: 'Valoare estimată',
+};
+
+function errorMessage(detail: unknown, status: number): string {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    const fields = detail
+      .map((item) => (Array.isArray(item?.loc) ? String(item.loc[item.loc.length - 1]) : ''))
+      .filter(Boolean)
+      .map((field) => fieldNames[field] || field);
+    const unique = Array.from(new Set(fields));
+    return unique.length ? `Verifică câmpurile: ${unique.join(', ')}.` : 'Unele câmpuri nu sunt completate corect.';
+  }
+  if (status === 404) return 'Informația cerută nu a fost găsită.';
+  if (status >= 500) return `A apărut o eroare pe server (cod ${status}). Încearcă din nou.`;
+  return `A apărut o eroare (cod ${status}).`;
 }

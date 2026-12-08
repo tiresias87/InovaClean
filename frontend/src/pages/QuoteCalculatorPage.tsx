@@ -27,13 +27,13 @@ type NumericField = keyof QuoteInput;
 const groups: { title: string; hint?: string; fields: { field: NumericField; label: string; step?: number }[] }[] = [
   {
     title: '2 - Echipă și ocupare zi',
-    hint: 'Ocuparea zilei imparte costurile fixe zilnice. 2 lucrari/zi = 50%, 3 lucrari = 33%.',
+    hint: 'Ocuparea zilei împarte costurile fixe zilnice: 2 lucrări pe zi = 50%, 3 lucrări = 33%.',
     fields: [
       { field: 'nr_oameni', label: 'Nr. oameni', step: 1 },
       { field: 'zile_calendaristice', label: 'Zile calendaristice', step: .5 },
       { field: 'ocupare_zi_percent', label: 'Ocupare zi %', step: 5 },
-      { field: 'cost_om_pe_zi', label: 'Cost om / zi completa', step: 10 },
-      { field: 'coef_noapte', label: 'Coeficient noapte / urgenta', step: .05 },
+      { field: 'cost_om_pe_zi', label: 'Cost om / zi completă', step: 10 },
+      { field: 'coef_noapte', label: 'Coeficient noapte / urgență', step: .05 },
     ],
   },
   {
@@ -43,8 +43,8 @@ const groups: { title: string; hint?: string; fields: { field: NumericField; lab
       { field: 'subcontractori', label: 'Subcontractori / extra', step: 10 },
       { field: 'km', label: 'Km total', step: 1 },
       { field: 'consum_l_100km', label: 'Consum L / 100 km', step: .1 },
-      { field: 'pret_motorina', label: 'Motorina lei / L', step: .1 },
-      { field: 'parcari_taxe_cazare', label: 'Parcari / taxe / cazare', step: 10 },
+      { field: 'pret_motorina', label: 'Motorină lei / L', step: .1 },
+      { field: 'parcari_taxe_cazare', label: 'Parcări / taxe / cazare', step: 10 },
       { field: 'alte_costuri_directe', label: 'Alte costuri directe', step: 10 },
     ],
   },
@@ -55,7 +55,7 @@ const groups: { title: string; hint?: string; fields: { field: NumericField; lab
       { field: 'leasing', label: 'Leasing cu TVA', step: 100 },
       { field: 'chirie_excenter', label: 'Chirie excenter cu TVA', step: 100 },
       { field: 'alte_fixe', label: 'Alte fixe lunare cu TVA', step: 100 },
-      { field: 'zile_facturabile_luna', label: 'Zile facturabile / luna', step: 1 },
+      { field: 'zile_facturabile_luna', label: 'Zile facturabile / lună', step: 1 },
       { field: 'valoare_echipamente', label: 'Valoare echipamente', step: 500 },
       { field: 'ani_amortizare', label: 'Amortizare ani', step: 1 },
       { field: 'zile_utilizare_an', label: 'Zile utilizare / an', step: 10 },
@@ -69,10 +69,10 @@ const groups: { title: string; hint?: string; fields: { field: NumericField; lab
       { field: 'cota_micro_percent', label: 'Micro %', step: .5 },
       { field: 'cota_profit_percent', label: 'Profit %', step: 1 },
       { field: 'cota_dividende_percent', label: 'Dividende %', step: 1 },
-      { field: 'rezerva_neprevazute_percent', label: 'Rezerva neprevazute %', step: 1 },
+      { field: 'rezerva_neprevazute_percent', label: 'Rezervă neprevăzute %', step: 1 },
       { field: 'revizite_timp_mort_percent', label: 'Revizite / timp mort %', step: 1 },
-      { field: 'risc_incasare_percent', label: 'Risc incasare % din pret', step: .5 },
-      { field: 'admin_comisioane_percent', label: 'Admin + comisioane %', step: .5 },
+      { field: 'risc_incasare_percent', label: 'Risc încasare % din preț', step: .5 },
+      { field: 'admin_comisioane_percent', label: 'Administrativ + comisioane %', step: .5 },
     ],
   },
 ];
@@ -81,7 +81,7 @@ const costRows: { label: string; key: keyof QuoteResult | 'transport_extra' }[] 
   { label: 'Manoperă', key: 'labor_cost' },
   { label: 'Consumabile', key: 'total_consumables' },
   { label: 'Transport + extra', key: 'transport_extra' },
-  { label: 'Overhead', key: 'allocated_overhead' },
+  { label: 'Costuri fixe', key: 'allocated_overhead' },
   { label: 'Amortizare', key: 'allocated_depreciation' },
   { label: 'Risc + revizite', key: 'risk_cost' },
   { label: 'Comisioane', key: 'variable_cost' },
@@ -91,14 +91,14 @@ const breakdownColors = ['#0F3D2E', '#1E8A63', '#5CC49A', '#2F6F59', '#A7DFC6', 
 
 const help = [
   'Comenzi disponibile:',
-  'completare - completare demo automata',
-  'calcul nou / reset - goleste lucrarea',
-  'recomandat - aplica pretul recomandat',
-  'benchmark - aplica pretul cantitate x benchmark',
+  'completare – completare demo automată',
+  'calcul nou / reset – golește lucrarea',
+  'recomandat – aplică prețul recomandat',
+  'benchmark – aplică prețul de piață (cantitate × preț)',
   'pret 6000, profit 30, oameni 3, zile 2, ocupare 50',
-  'lucrare - adauga un rand nou de lucrare (nume, cantitate, pret/unitate)',
+  'lucrare – adaugă un rând nou de lucrare',
   'km 120, echipament 30000, ani 3, tva 21',
-  'micro / impozit profit - schimba regimul fiscal',
+  'micro / impozit profit – schimbă regimul fiscal',
 ];
 
 function numberValue(input: QuoteInput, field: NumericField) {
@@ -116,7 +116,7 @@ export default function QuoteCalculatorPage() {
   const preview = useMemo(() => calculatePreview(input), [input]);
   const [result, setResult] = useState<QuoteResult>(preview);
   const [consoleInput, setConsoleInput] = useState('');
-  const [consoleLines, setConsoleLines] = useState<string[]>(['Motor financiar activ - InovaClean Pricing Console v2.0', 'Tasteaza "help" pentru comenzi disponibile.']);
+  const [consoleLines, setConsoleLines] = useState<string[]>(['Motor financiar activ – Innova Clean', 'Tastează "help" pentru comenzile disponibile.']);
   const scenarios = useMemo(() => buildScenarios(input, result), [input, result]);
 
   useEffect(() => { list<Client>('/clients').then(setClients); }, []);
@@ -158,18 +158,18 @@ export default function QuoteCalculatorPage() {
   function applyBenchmark() {
     const price = Math.round(preview.benchmark_total);
     patch({ oferta_fara_tva: price, manual_offer_override: true });
-    log(`Benchmark aplicat -> ${ron(price)}`);
+    log(`Preț de piață aplicat: ${ron(price)}`);
   }
 
   function applyRecommended() {
-    if (!result.recommended_price) return log('Pretul recomandat nu poate fi calculat pentru combinatia curenta.');
+    if (!result.recommended_price) return log('Prețul recomandat nu poate fi calculat pentru combinația curentă.');
     patch({ oferta_fara_tva: Math.round(result.recommended_price), manual_offer_override: true });
-    log(`Recomandat aplicat -> ${ron(result.recommended_price)}`);
+    log(`Preț recomandat aplicat: ${ron(result.recommended_price)}`);
   }
 
   function reset() {
     setInput(defaultQuoteInput);
-    log('Calcul nou - campurile lucrarii au fost resetate.');
+    log('Calcul nou – câmpurile lucrării au fost golite.');
   }
 
   function runConsole(raw = consoleInput) {
@@ -177,29 +177,29 @@ export default function QuoteCalculatorPage() {
     log(`> ${raw}`);
     const command = parseConsoleCommand(raw);
     if (command.type === 'help') log(help);
-    else if (command.type === 'add_line') { addLine(); log('Rand nou de lucrare adaugat.'); }
-    else if (command.type === 'demo') { setInput(demoQuoteInput); log('Completare demo aplicata.'); }
+    else if (command.type === 'add_line') { addLine(); log('Rând nou de lucrare adăugat.'); }
+    else if (command.type === 'demo') { setInput(demoQuoteInput); log('Completare demo aplicată.'); }
     else if (command.type === 'reset') reset();
     else if (command.type === 'recommended') applyRecommended();
     else if (command.type === 'benchmark') applyBenchmark();
-    else if (command.type === 'test') log(['Teste rapide:', `Benchmark: ${ron(preview.benchmark_total)}`, `Transport: ${ron(result.transport_cost)}`, `Status marja: ${result.margin_status}`]);
-    else if (command.type === 'tax_regime') { patch({ regim_fiscal: command.value }); log(`Regim schimbat -> ${command.value}`); }
+    else if (command.type === 'test') log(['Teste rapide:', `Preț de piață: ${ron(preview.benchmark_total)}`, `Transport: ${ron(result.transport_cost)}`, `Status marja: ${result.margin_status}`]);
+    else if (command.type === 'tax_regime') { patch({ regim_fiscal: command.value }); log(`Regim fiscal schimbat: ${command.value}`); }
     else if (command.type === 'set') { patch({ [command.field]: command.value, ...(command.field === 'oferta_fara_tva' ? { manual_offer_override: true } : {}) }); log(`${command.field} -> ${command.value}`); }
-    else if (command.type === 'unknown') log(`Comanda necunoscuta: "${command.raw}". Tasteaza "help".`);
+    else if (command.type === 'unknown') log(`Comandă necunoscută: "${command.raw}". Tastează "help".`);
     setConsoleInput('');
   }
 
   async function save() {
-    if (!clientId) return alert('Selecteaza clientul pentru oferta.');
-    if (preview.offer_without_vat <= 0) return alert('Pretul ofertei trebuie sa fie mai mare decat 0.');
+    if (!clientId) return alert('Alege clientul pentru ofertă.');
+    if (preview.offer_without_vat <= 0) return alert('Prețul ofertei trebuie să fie mai mare decât 0.');
     const incluziuni = showInclusions ? inclusionOptions.filter(([key]) => inclusions[key]).map(([key]) => key) : [];
     try {
       await saveQuote({ client_id: Number(clientId), title, service_type: jobType || 'custom', calculation: { ...toApiInput(input), incluziuni } });
-      log('Oferta salvata in CRM.');
+      log('Oferta a fost salvată.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'eroare necunoscuta';
-      log(`Oferta NU a fost salvata: ${message}`);
-      alert(`Oferta nu a fost salvata: ${message}`);
+      log(`Oferta NU a fost salvată: ${message}`);
+      alert(`Oferta nu a fost salvată: ${message}`);
     }
   }
 
@@ -238,7 +238,7 @@ export default function QuoteCalculatorPage() {
 
       <section aria-label="Indicatori" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Preț ofertă fără TVA" value={ron(result.offer_without_vat)} sub={`Total client ${ron(result.total_client)} cu TVA`} />
-        <Kpi label="Cost intern" value={ron(result.internal_cost)} sub={`Overhead ${ron(result.allocated_overhead)} · amortizare ${ron(result.allocated_depreciation)}`} />
+        <Kpi label="Cost intern" value={ron(result.internal_cost)} sub={`Costuri fixe ${ron(result.allocated_overhead)} · amortizare ${ron(result.allocated_depreciation)}`} />
         <Kpi label="Profit net" value={ron(result.net_profit)} sub={`Impozit firmă ${ron(result.company_tax)}`} tone={result.offer_without_vat <= 0 ? undefined : result.net_profit > 0 ? 'good' : 'bad'} />
         <div className="rounded-2xl bg-forest p-5 text-white">
           <div className="text-sm font-semibold text-[#B9E5D0]">Marjă netă</div>
@@ -265,10 +265,10 @@ export default function QuoteCalculatorPage() {
             <LinesEditor lines={input.lucrari} total={preview.lines_total} onAdd={addLine} onUpdate={updateLine} onRemove={removeLine} />
             {!hasLines && <div className="grid gap-3 sm:grid-cols-2">
               <NumericField label="Cantitate / unități" field="cantitate" input={input} patch={patch} />
-              <NumericField label="Preț benchmark / unitate" field="pret_benchmark_per_unitate" input={input} patch={patch} step={.5} />
+              <NumericField label="Preț de piață / unitate" field="pret_benchmark_per_unitate" input={input} patch={patch} step={.5} />
             </div>}
             <div className="grid gap-3 rounded-xl bg-canvas p-4 sm:grid-cols-3">
-              <label className="text-sm font-semibold text-[#4A5B54]">Preț ofertă fără TVA<input className="input mt-1.5" type="number" min="0" step={1} value={input.manual_offer_override ? input.oferta_fara_tva : Math.round(preview.offer_without_vat)} onChange={(e) => patch({ oferta_fara_tva: Number(e.target.value), manual_offer_override: true })} /><span className="mt-1 block text-xs font-medium text-muted">{input.manual_offer_override ? 'Preț pus de mână' : hasLines ? 'Calculat din lucrări' : 'Calculat din benchmark'}</span></label>
+              <label className="text-sm font-semibold text-[#4A5B54]">Preț ofertă fără TVA<input className="input mt-1.5" type="number" min="0" step={1} value={input.manual_offer_override ? input.oferta_fara_tva : Math.round(preview.offer_without_vat)} onChange={(e) => patch({ oferta_fara_tva: Number(e.target.value), manual_offer_override: true })} /><span className="mt-1 block text-xs font-medium text-muted">{input.manual_offer_override ? 'Preț pus de mână' : hasLines ? 'Calculat din lucrări' : 'Calculat din prețul de piață'}</span></label>
               <NumericField label="Marjă netă dorită %" field="marja_dorita_percent" input={input} patch={patch} />
               <div className="flex flex-col justify-end gap-2">
                 <button className="btn-ghost" onClick={applyRecommended}><Sparkles size={16} /> Aplică recomandat</button>
@@ -301,7 +301,7 @@ export default function QuoteCalculatorPage() {
                 <span><b>{ron(scenario.price)}</b> <span className={active ? 'text-cyanx' : 'text-muted'}>· {pct(scenario.margin)}</span></span>
               </button>;
             })}
-            <button className="btn-ghost" onClick={applyBenchmark}><Gauge size={16} /> Folosește benchmark</button>
+            <button className="btn-ghost" onClick={applyBenchmark}><Gauge size={16} /> Folosește prețul de piață</button>
           </section>
 
           <section className="card grid gap-4 p-6" aria-label="Structura costului">
@@ -354,7 +354,7 @@ function LinesEditor({ lines, total, onAdd, onUpdate, onRemove }: { lines: Quote
       <h2 className="text-xl font-extrabold tracking-tight">Lucrări incluse</h2>
       <button type="button" className="btn border border-dashed border-cyanx bg-[#F1FAF5] text-[#0B6B4B] hover:bg-mint" onClick={onAdd}><Plus size={16} /> Adaugă lucrare</button>
     </div>
-    {lines.length === 0 && <p className="rounded-xl bg-canvas p-4 text-sm text-muted">Nicio lucrare adăugată. Folosește cantitatea și prețul benchmark de mai jos sau adaugă lucrări cu nume, cantitate și preț.</p>}
+    {lines.length === 0 && <p className="rounded-xl bg-canvas p-4 text-sm text-muted">Nicio lucrare adăugată. Folosește cantitatea și prețul de piață de mai jos sau adaugă lucrări cu nume, cantitate și preț.</p>}
     {lines.length > 0 && <div className="overflow-x-auto">
       <div className="min-w-[560px]">
         <div className="grid grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1fr)_44px] gap-2 border-b border-line px-1 pb-2 text-xs font-bold uppercase tracking-[0.06em] text-muted">

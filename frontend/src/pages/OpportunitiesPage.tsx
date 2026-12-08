@@ -23,8 +23,8 @@ export default function OpportunitiesPage() {
       <form onSubmit={submit} className="card grid gap-2 p-4 sm:grid-cols-4">
         <select className="input" value={form.client_id} onChange={(e) => setForm({ ...form, client_id: e.target.value })} required><option value="">Client</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}</select>
         <input className="input" placeholder="Titlu oportunitate" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-        <input className="input" type="number" placeholder="Valoare estimata" value={form.value_estimate} onChange={(e) => setForm({ ...form, value_estimate: Number(e.target.value) })} />
-        <button className="btn-primary">Creeaza</button>
+        <input className="input" type="number" placeholder="Valoare estimată" value={form.value_estimate} onChange={(e) => setForm({ ...form, value_estimate: Number(e.target.value) })} />
+        <button className="btn-primary">Creează</button>
       </form>
       <div className="grid gap-3 lg:grid-cols-5">
         {statuses.map((status) => (
