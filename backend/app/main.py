@@ -1,8 +1,10 @@
 from fastapi import FastAPI
+from sqlalchemy import inspect, text
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import auth, clients, dashboard, fleet, locations, opportunities, orders, products, quotes, services, settings, users
-from app.core.config import settings as app_settings
+from app.core.config import Settings, settings as app_settings
+from app.core.database import engine
 
 app = FastAPI(title="InovaClean API", version="0.1.0")
 
@@ -32,3 +34,27 @@ app.include_router(settings.router, prefix=api_prefix)
 @app.get("/health")
 def health():
     return {"status": "ok", "app": "InovaClean"}
+
+
+@app.get("/api/health/db")
+def health_db():
+    """Diagnostic fara date secrete: e setata baza de date, merge conexiunea, exista tabelele si conturile?"""
+    default_url = Settings.model_fields["database_url"].default
+    report = {
+        "database_url_setat": app_settings.database_url != default_url,
+        "jwt_secret_setat": app_settings.jwt_secret_key != Settings.model_fields["jwt_secret_key"].default,
+        "conexiune": "netestata",
+        "tabele_lipsa": None,
+        "utilizatori": None,
+    }
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+            report["conexiune"] = "ok"
+            existing = set(inspect(connection).get_table_names())
+            report["tabele_lipsa"] = sorted({"users", "clients", "quotes", "pricing_settings"} - existing)
+            if "users" in existing:
+                report["utilizatori"] = connection.execute(text("SELECT COUNT(*) FROM users")).scalar()
+    except Exception as error:  # noqa: BLE001 - raportam doar tipul erorii, fara detalii de conexiune
+        report["conexiune"] = f"eroare: {type(error).__name__}"
+    return report

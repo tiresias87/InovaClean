@@ -29,7 +29,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       localStorage.removeItem('inovaclean_user');
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
-    throw new Error(detail.detail || 'A aparut o eroare');
+    throw new Error(detail.detail || `A aparut o eroare (cod ${response.status})`);
   }
   return response.json();
 }
