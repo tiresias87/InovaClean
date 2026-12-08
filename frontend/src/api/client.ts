@@ -1,4 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+// Online (Vercel) serverul ruleaza pe acelasi domeniu, sub /api (vezi vercel.json).
+// localhost:8000 se foloseste doar cand aplicatia ruleaza local, in modul de dezvoltare.
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000/api' : '/api');
 const SESSION_EXPIRED_EVENT = 'inovaclean:session-expired';
 
 export function getToken() {
@@ -7,14 +9,19 @@ export function getToken() {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+    });
+  } catch {
+    throw new Error(`Serverul nu raspunde (${API_URL}). Verifica conexiunea sau adresa serverului.`);
+  }
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}));
     if (response.status === 401) {
