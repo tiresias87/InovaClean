@@ -117,7 +117,7 @@ export default function ServicesCalendarPage() {
 
       <section className="card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
-          <h2 className="flex items-center gap-2 font-semibold"><CalendarDays size={18} /> Calendar operational</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><CalendarDays size={18} /> Calendar operațional</h2>
           <p className="mt-1 text-xs text-muted">{isEmployee ? 'Lucrările tale și oportunități de asignare' : 'Planificare lucrări și disponibilitate angajați'}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -136,7 +136,7 @@ export default function ServicesCalendarPage() {
 
       {canManage && <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
         <form onSubmit={submit} className="card grid content-start gap-2 p-4">
-          <h3 className="mb-1 flex items-center gap-2 font-semibold"><Plus size={16} /> Lucrare noua</h3>
+          <h3 className="mb-1 flex items-center gap-2 font-semibold"><Plus size={16} /> Lucrare nouă</h3>
           <select className="input" required value={form.client_id} onChange={(e) => setForm({ ...form, client_id: e.target.value })}><option value="">Client</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}</select>
           <input className="input" required placeholder="Titlu serviciu" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <input className="input" type="datetime-local" required value={form.scheduled_start} onChange={(e) => setForm({ ...form, scheduled_start: e.target.value })} />
@@ -145,7 +145,7 @@ export default function ServicesCalendarPage() {
         </form>
 
         <section className="card p-4">
-          <h3 className="mb-3 flex items-center gap-2 font-semibold"><UserPlus size={16} /> Asignare angajati</h3>
+          <h3 className="mb-3 flex items-center gap-2 font-semibold"><UserPlus size={16} /> Asignare angajați</h3>
           {!selectedJob && <p className="text-sm text-muted">Selectează o lucrare din calendar pentru a vedea angajații disponibili.</p>}
           {selectedJob && <div>
             <div className="mb-3 rounded-lg bg-canvas p-3"><b>{selectedJob.title}</b><div className="text-xs text-muted">{interval(selectedJob)}</div></div>
@@ -156,13 +156,13 @@ export default function ServicesCalendarPage() {
       </div>}
 
       {canManage && <section className="card p-4">
-        <h3 className="mb-3 flex items-center gap-2 font-semibold"><Users size={16} /> Cereri de asignare in asteptare</h3>
+        <h3 className="mb-3 flex items-center gap-2 font-semibold"><Users size={16} /> Cereri de asignare în așteptare</h3>
         <div className="grid gap-2">{pendingRequests.map((request) => <div className="grid gap-2 rounded-lg bg-canvas p-3 sm:grid-cols-[1fr_auto]" key={request.id}><div><b>{request.employee.full_name}</b><div className="text-sm text-slate-700">Lucrare #{request.service_job_id}: {request.reason}</div></div><div className="flex gap-2"><button className="btn-ghost text-greenx" onClick={() => review(request.id, 'approved')}><Check size={15} /> Aproba</button><button className="btn-ghost text-red-700" onClick={() => review(request.id, 'rejected')}><X size={15} /> Respinge</button></div></div>)}</div>
         {!pendingRequests.length && <div className="text-sm text-muted">Nu există cereri în așteptare.</div>}
       </section>}
 
       {isEmployee && <section className="card p-4">
-        <h3 className="mb-3 flex items-center gap-2 font-semibold"><UserPlus size={16} /> Lucrari disponibile pentru solicitare</h3>
+        <h3 className="mb-3 flex items-center gap-2 font-semibold"><UserPlus size={16} /> Lucrări disponibile pentru solicitare</h3>
         <div className="grid gap-2 md:grid-cols-2">{availableJobs.map((job) => <div className="rounded-lg bg-canvas p-3" key={job.id}><b>{job.title}</b><div className="mb-2 text-xs text-muted">{new Date(job.scheduled_start).toLocaleString('ro-RO')} · {interval(job)}</div><button className="btn-ghost" onClick={() => setRequestJobId(job.id)}>Solicită asignare</button>{requestJobId === job.id && <div className="mt-2 grid gap-2"><textarea className="input" placeholder="Motivul solicitării" value={reason} onChange={(e) => setReason(e.target.value)} /><button className="btn-primary" onClick={requestAssignment}>Trimite solicitarea</button></div>}</div>)}</div>
       </section>}
 

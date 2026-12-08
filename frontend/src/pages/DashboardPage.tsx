@@ -25,7 +25,7 @@ export default function DashboardPage() {
           <div className="space-y-3">{data.activities.map((a: any, index: number) => <div key={index} className="rounded-lg bg-canvas p-3 text-sm"><b>{a.user}</b><div className="text-slate-700">{a.description}</div></div>)}</div>
         </section>
         <section className="card p-4">
-          <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink"><Car size={18} /> Vanzari pe agent</h2>
+          <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink"><Car size={18} /> Vânzări pe agent</h2>
           <div className="space-y-3">{data.sales_by_agent.map((a: any) => <div key={a.agent} className="flex justify-between rounded-lg bg-canvas p-3 text-sm"><span>{a.agent}</span><b>{ron(a.total)}</b></div>)}</div>
         </section>
       </div>
