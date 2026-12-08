@@ -148,7 +148,7 @@ export default function ServicesCalendarPage() {
           <h3 className="mb-3 flex items-center gap-2 font-semibold"><UserPlus size={16} /> Asignare angajați</h3>
           {!selectedJob && <p className="text-sm text-muted">Selectează o lucrare din calendar pentru a vedea angajații disponibili.</p>}
           {selectedJob && <div>
-            <div className="mb-3 rounded-lg bg-canvas p-3"><b>{selectedJob.title}</b><div className="text-xs text-muted">{interval(selectedJob)}</div></div>
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-2 rounded-lg bg-canvas p-3"><div><b>{selectedJob.title}</b><div className="text-xs text-muted">{interval(selectedJob)}</div></div><button className="btn-ghost text-red-700" onClick={async () => { if (!window.confirm(`Ștergi lucrarea „${selectedJob.title}”? Dacă provine dintr-o ofertă, oferta revine la „Acceptată”.`)) return; await api(`/services/${selectedJob.id}`, { method: 'DELETE' }); setSelectedJob(null); await load(); }}>Șterge lucrarea</button></div>
             <div className="grid gap-2 sm:grid-cols-2">{employees.map((employee) => <button className="btn-ghost justify-between" key={employee.id} onClick={() => assign(employee.id)}><span>{employee.full_name}</span><Plus size={15} /></button>)}</div>
             {!employees.length && <div className="text-sm text-amber-800">Nu există angajați disponibili în acest interval.</div>}
           </div>}
