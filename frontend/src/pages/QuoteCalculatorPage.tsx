@@ -268,7 +268,7 @@ export default function QuoteCalculatorPage() {
               <NumericField label="Preț benchmark / unitate" field="pret_benchmark_per_unitate" input={input} patch={patch} step={.5} />
             </div>}
             <div className="grid gap-3 rounded-xl bg-canvas p-4 sm:grid-cols-3">
-              <NumericField label="Preț ofertă fără TVA" field="oferta_fara_tva" input={input} patch={(values) => patch({ ...values, manual_offer_override: true })} />
+              <label className="text-sm font-semibold text-[#4A5B54]">Preț ofertă fără TVA<input className="input mt-1.5" type="number" min="0" step={1} value={input.manual_offer_override ? input.oferta_fara_tva : Math.round(preview.offer_without_vat)} onChange={(e) => patch({ oferta_fara_tva: Number(e.target.value), manual_offer_override: true })} /><span className="mt-1 block text-xs font-medium text-muted">{input.manual_offer_override ? 'Preț pus de mână' : hasLines ? 'Calculat din lucrări' : 'Calculat din benchmark'}</span></label>
               <NumericField label="Marjă netă dorită %" field="marja_dorita_percent" input={input} patch={patch} />
               <div className="flex flex-col justify-end gap-2">
                 <button className="btn-ghost" onClick={applyRecommended}><Sparkles size={16} /> Aplică recomandat</button>
