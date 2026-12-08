@@ -107,3 +107,10 @@ def test_rejects_line_item_without_name():
 
     with pytest.raises(ValidationError):
         base_input(lucrari=[{"nume": "", "cantitate": Decimal("10"), "pret_unitar": Decimal("5")}])
+
+
+def test_minimal_input_uses_defaults_without_type_errors():
+    result = calculate_quote(QuoteCalculationInput(lucrari=[{"nume": "Pardoseli", "cantitate": Decimal("100"), "pret_unitar": Decimal("4")}]))
+
+    assert result.offer_without_vat == Decimal("400.00")
+    assert result.daily_depreciation == Decimal("0.00")

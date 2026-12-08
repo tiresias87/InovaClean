@@ -3,7 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class QuoteLineItem(BaseModel):
@@ -24,6 +24,9 @@ def benchmark_total(cantitate: Decimal, pret: Decimal, lucrari: list[QuoteLineIt
 
 
 class QuoteCalculationInput(BaseModel):
+    # Valorile implicite trec si ele prin validare, ca toate sumele sa fie Decimal (nu int/float).
+    model_config = ConfigDict(validate_default=True)
+
     cantitate: Decimal = Field(default=0, ge=0)
     pret_benchmark_per_unitate: Decimal = Field(default=0, ge=0)
     lucrari: list[QuoteLineItem] = Field(default_factory=list)
