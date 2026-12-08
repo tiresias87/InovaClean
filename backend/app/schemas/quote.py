@@ -114,6 +114,8 @@ class QuoteCreate(BaseModel):
     title: str
     service_type: str | None = None
     calculation: QuoteCalculationInput
+    valid_until: date | None = None
+    notes: str | None = None
 
 
 QuoteStatus = Literal["ciorna", "trimisa", "acceptata", "respinsa", "programata"]
