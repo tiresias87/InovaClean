@@ -26,7 +26,7 @@ export default function OrdersPage() {
         <button className="btn-primary">Creeaza comanda</button>
       </form>
       <div className="card overflow-hidden">
-        {orders.map((order) => <div key={order.id} className="border-b border-line p-4"><div className="flex justify-between gap-2"><div><b>Comanda #{order.id}</b><div className="text-sm text-slate-400">{ron(order.total_value)}</div></div><StatusBadge status={order.status} /></div><select className="input mt-3 max-w-xs" value={order.status} onChange={(e) => update(`/orders/${order.id}/status`, { status: e.target.value }).then(load)}>{['preluata','in_pregatire','in_livrare','livrata','facturata'].map((s) => <option key={s}>{s}</option>)}</select></div>)}
+        {orders.map((order) => <div key={order.id} className="border-b border-line p-4"><div className="flex justify-between gap-2"><div><b>Comanda #{order.id}</b><div className="text-sm text-muted">{ron(order.total_value)}</div></div><StatusBadge status={order.status} /></div><select className="input mt-3 max-w-xs" value={order.status} onChange={(e) => update(`/orders/${order.id}/status`, { status: e.target.value }).then(load)}>{['preluata','in_pregatire','in_livrare','livrata','facturata'].map((s) => <option key={s}>{s}</option>)}</select></div>)}
       </div>
     </div>
   );

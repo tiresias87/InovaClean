@@ -44,13 +44,13 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 text-slate-100">
+    <div className="flex min-h-screen items-center justify-center bg-canvas p-4 text-ink">
       <form onSubmit={submit} className="card w-full max-w-md p-6">
         <div className="mb-6">
-          <div className="text-3xl font-black text-white">InovaClean</div>
-          <div className="text-sm text-cyanx">{needsSetup ? 'Configurare initiala - creeaza contul de administrator' : 'Autentificare'}</div>
+          <img src="/innova-clean-logo.png" alt="Innova Clean" className="mb-3 h-12 w-auto" />
+          <div className="text-sm font-semibold text-cyanx">{needsSetup ? 'Configurare initiala - creeaza contul de administrator' : 'Autentificare'}</div>
         </div>
-        {needsSetup && <p className="mb-4 text-xs text-slate-400">Aplicatia nu are inca niciun cont. Contul creat acum va fi administratorul. Acest formular apare o singura data.</p>}
+        {needsSetup && <p className="mb-4 text-xs text-muted">Aplicatia nu are inca niciun cont. Contul creat acum va fi administratorul. Acest formular apare o singura data.</p>}
         {needsSetup && <label className="mb-3 block text-sm">
           Nume complet
           <input className="input mt-1" value={fullName} onChange={(e) => setFullName(e.target.value)} required minLength={2} />
@@ -67,9 +67,9 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
           Confirma parola
           <input className="input mt-1" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         </label>}
-        {error && <div className="mb-3 rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{error}</div>}
+        {error && <div className="mb-3 rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-700">{error}</div>}
         <button className="btn-primary w-full" disabled={loading}>{loading ? 'Se conecteaza...' : needsSetup ? 'Creeaza contul si intra' : 'Intra in aplicatie'}</button>
-        {showDemoAccounts && !needsSetup && <div className="mt-5 grid gap-2 text-xs text-slate-400">
+        {showDemoAccounts && !needsSetup && <div className="mt-5 grid gap-2 text-xs text-muted">
           <button type="button" className="text-left" onClick={() => { setEmail('admin@inovaclean.ro'); setPassword('Admin123!'); }}>Admin: admin@inovaclean.ro / Admin123!</button>
           <button type="button" className="text-left" onClick={() => { setEmail('manager@inovaclean.ro'); setPassword('Manager123!'); }}>Manager: manager@inovaclean.ro / Manager123!</button>
           <button type="button" className="text-left" onClick={() => { setEmail('agent@inovaclean.ro'); setPassword('Agent123!'); }}>Agent: agent@inovaclean.ro / Agent123!</button>

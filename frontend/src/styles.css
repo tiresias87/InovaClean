@@ -3,17 +3,16 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: #05070a;
+  color-scheme: light;
+  font-family: Manrope, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #F4F7F5;
+  color: #10201A;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at top left, rgba(34, 211, 238, .16), transparent 34rem),
-    linear-gradient(135deg, #05070a 0%, #081019 50%, #05070a 100%);
+  background: #F4F7F5;
 }
 
 button, input, select, textarea {
@@ -22,22 +21,22 @@ button, input, select, textarea {
 
 @layer components {
   .card {
-    @apply rounded-lg border border-line bg-white/[.055] shadow-glow backdrop-blur-xl;
+    @apply rounded-2xl border border-line bg-white shadow-glow;
   }
   .input {
-    @apply w-full rounded-lg border border-line bg-black/30 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-cyanx;
+    @apply w-full rounded-xl border border-[#D5DFDA] bg-[#FAFCFB] px-3 py-2.5 text-sm text-ink outline-none transition focus:border-cyanx focus:ring-2 focus:ring-mint;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-[.98];
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition active:scale-[.98];
   }
   .btn-primary {
-    @apply btn bg-cyanx text-slate-950 hover:bg-greenx;
+    @apply btn bg-cyanx text-white hover:bg-[#075A3F];
   }
   .btn-ghost {
-    @apply btn border border-line bg-white/[.04] text-slate-100 hover:bg-white/[.08];
+    @apply btn border border-[#D5DFDA] bg-white text-ink hover:bg-canvas;
   }
   .badge {
-    @apply rounded-full border border-line px-2 py-1 text-xs font-semibold;
+    @apply rounded-full border border-line px-2 py-1 text-xs font-bold;
   }
 }
 

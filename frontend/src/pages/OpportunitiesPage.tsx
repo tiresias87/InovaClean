@@ -32,9 +32,9 @@ export default function OpportunitiesPage() {
             <div className="mb-3"><StatusBadge status={status} /></div>
             <div className="space-y-2">
               {items.filter((item) => item.status === status).map((item) => (
-                <div key={item.id} className="rounded-lg bg-black/25 p-3">
+                <div key={item.id} className="rounded-lg bg-canvas p-3">
                   <div className="font-semibold">{item.title}</div>
-                  <div className="text-sm text-slate-400">{ron(item.value_estimate)}</div>
+                  <div className="text-sm text-muted">{ron(item.value_estimate)}</div>
                   <select className="input mt-2" value={item.status} onChange={(e) => update(`/opportunities/${item.id}`, { status: e.target.value }).then(load)}>{statuses.map((s) => <option key={s}>{s}</option>)}</select>
                 </div>
               ))}

@@ -25,7 +25,7 @@ export default function ClientsPage() {
         {clients.map((client) => (
           <div key={client.id} className="border-b border-line p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div><div className="font-semibold text-white">{client.company_name}</div><div className="text-sm text-slate-400">{client.cui} · {client.phone} · {client.email}</div></div>
+              <div><div className="font-semibold text-ink">{client.company_name}</div><div className="text-sm text-muted">{client.cui} · {client.phone} · {client.email}</div></div>
               <StatusBadge status={client.status} />
             </div>
             <div className="mt-3 flex gap-2">

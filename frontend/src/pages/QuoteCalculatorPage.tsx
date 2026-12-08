@@ -26,7 +26,7 @@ type NumericField = keyof QuoteInput;
 
 const groups: { title: string; hint?: string; fields: { field: NumericField; label: string; step?: number }[] }[] = [
   {
-    title: '2 - Echipa si ocupare zi',
+    title: '2 - Echipă și ocupare zi',
     hint: 'Ocuparea zilei imparte costurile fixe zilnice. 2 lucrari/zi = 50%, 3 lucrari = 33%.',
     fields: [
       { field: 'nr_oameni', label: 'Nr. oameni', step: 1 },
@@ -49,7 +49,7 @@ const groups: { title: string; hint?: string; fields: { field: NumericField; lab
     ],
   },
   {
-    title: '4 - Costuri fixe lunare si amortizare',
+    title: '4 - Costuri fixe lunare și amortizare',
     fields: [
       { field: 'chirie_depozit', label: 'Chirie depozit cu TVA', step: 100 },
       { field: 'leasing', label: 'Leasing cu TVA', step: 100 },
@@ -63,7 +63,7 @@ const groups: { title: string; hint?: string; fields: { field: NumericField; lab
     ],
   },
   {
-    title: '5 - Taxe, risc si pierderi ascunse',
+    title: '5 - Taxe, risc și pierderi ascunse',
     fields: [
       { field: 'tva_percent', label: 'TVA %', step: 1 },
       { field: 'cota_micro_percent', label: 'Micro %', step: .5 },
@@ -78,14 +78,16 @@ const groups: { title: string; hint?: string; fields: { field: NumericField; lab
 ];
 
 const costRows: { label: string; key: keyof QuoteResult | 'transport_extra' }[] = [
-  { label: 'Manopera', key: 'labor_cost' },
+  { label: 'Manoperă', key: 'labor_cost' },
   { label: 'Consumabile + echipament', key: 'total_consumables' },
   { label: 'Transport + extra', key: 'transport_extra' },
   { label: 'Overhead alocat', key: 'allocated_overhead' },
   { label: 'Amortizare', key: 'allocated_depreciation' },
   { label: 'Risc + revizite', key: 'risk_cost' },
-  { label: 'Variabil din pret', key: 'variable_cost' },
+  { label: 'Comisioane + risc încasare', key: 'variable_cost' },
 ];
+
+const breakdownColors = ['#0F3D2E', '#1E8A63', '#5CC49A', '#2F6F59', '#A7DFC6', '#7A8F86', '#D6EFE3'];
 
 const help = [
   'Comenzi disponibile:',
@@ -209,108 +211,133 @@ export default function QuoteCalculatorPage() {
   const clientName = clients.find((client) => String(client.id) === clientId)?.company_name;
   const today = new Date().toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
 
+  const target = input.marja_dorita_percent / 100;
+  const marginShare = Math.max(0, Math.min(1, result.real_net_margin / 0.4));
+  const targetShare = Math.max(0, Math.min(1, target / 0.4));
+  const marginText = result.real_net_margin < 0 ? 'Pierdere: prețul e sub cost' : result.real_net_margin >= target ? `Peste ținta de ${input.marja_dorita_percent}%` : `Sub ținta de ${input.marja_dorita_percent}%`;
+  const breakdown = costRows.map((row, index) => ({
+    label: row.label,
+    value: row.key === 'transport_extra' ? result.transport_cost + result.extra_cost : Number(result[row.key]),
+    color: breakdownColors[index % breakdownColors.length],
+  }));
+
   return (
-    <div className="pricing-console grid gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(380px,.92fr)]">
-      <div className="grid content-start gap-4">
-        <section className="card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-xs font-semibold uppercase text-cyanx">Innova Clean Pricing Console</div>
-              <h2 className="mt-1 text-lg font-bold">Motor financiar pentru ofertare</h2>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button className="btn-primary" onClick={applyRecommended}><Sparkles size={16} /> Aplica recomandat</button>
-              <button className="btn-ghost" onClick={applyBenchmark}><Gauge size={16} /> Benchmark</button>
-              <button className="btn-ghost" onClick={reset}><Eraser size={16} /> Calcul nou</button>
-              <button className="btn-ghost" onClick={() => window.print()}><Printer size={16} /> Print / PDF</button>
-            </div>
-          </div>
-        </section>
+    <div className="pricing-console grid gap-6">
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-bold uppercase tracking-[0.08em] text-cyanx">Ofertă nouă</div>
+          <label className="sr-only" htmlFor="quote-title">Titlul ofertei</label>
+          <input id="quote-title" className="mt-1 w-full max-w-2xl rounded-xl border border-transparent bg-transparent px-0 text-[28px] font-extrabold tracking-tight text-ink outline-none hover:border-line focus:border-cyanx focus:bg-white focus:px-3" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-ghost" onClick={reset}><Eraser size={16} /> Calcul nou</button>
+          <button className="btn-ghost" onClick={() => window.print()}><Printer size={16} /> Print / PDF</button>
+          <button className="btn-primary" onClick={save}><Save size={16} /> Salvează oferta</button>
+        </div>
+      </section>
 
-        <section className="card p-4">
-          <h3 className="mb-3 text-sm font-semibold uppercase text-cyanx">1 - Lucrare si oferta</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-slate-400 sm:col-span-2">Tip lucrare<select className="input mt-1" value={jobType} onChange={(e) => setJobType(e.target.value)}>{jobTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            {jobHints[jobType] && <div className="rounded-lg border border-cyanx/20 bg-cyanx/10 p-3 text-xs text-cyanx sm:col-span-2">{jobHints[jobType]}</div>}
-            {showInclusions && <div className="grid gap-2 sm:col-span-2 sm:grid-cols-3">{inclusionOptions.map(([key, label]) => <label className="flex items-center gap-2 text-xs" key={key}><input type="checkbox" checked={inclusions[key]} onChange={(e) => setInclusions({ ...inclusions, [key]: e.target.checked })} /> {label}</label>)}</div>}
+      <section aria-label="Indicatori" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Preț ofertă fără TVA" value={ron(result.offer_without_vat)} sub={`Total client ${ron(result.total_client)} cu TVA`} />
+        <Kpi label="Cost intern" value={ron(result.internal_cost)} sub={`Overhead ${ron(result.allocated_overhead)} · amortizare ${ron(result.allocated_depreciation)}`} />
+        <Kpi label="Profit net" value={ron(result.net_profit)} sub={`Impozit firmă ${ron(result.company_tax)}`} tone={result.net_profit > 0 ? 'good' : 'bad'} />
+        <div className="rounded-2xl bg-forest p-5 text-white">
+          <div className="text-sm font-semibold text-[#B9E5D0]">Marjă netă</div>
+          <div className="mt-2 text-[30px] font-extrabold tracking-tight">{pct(result.real_net_margin)}</div>
+          <div className="relative mt-3 h-2 rounded-full bg-white/20">
+            <div className={`h-full rounded-full ${result.margin_status === 'rosu' ? 'bg-red-300' : result.margin_status === 'galben' ? 'bg-amber-300' : 'bg-[#6EE7B7]'}`} style={{ width: `${marginShare * 100}%` }} />
+            <div className="absolute -top-1 h-4 w-0.5 bg-white" style={{ left: `${targetShare * 100}%` }} title={`Ținta ${input.marja_dorita_percent}%`} />
+          </div>
+          <div className="mt-2 text-sm text-[#B9E5D0]">{marginText}</div>
+        </div>
+      </section>
+
+      {result.warnings.map((warning) => <div key={warning} className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900">{warning}</div>)}
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)]">
+        <div className="grid content-start gap-6">
+          <section className="card grid gap-5 p-6">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-[#4A5B54]">Client<select className="input mt-1.5" value={clientId} onChange={(e) => setClientId(e.target.value)}><option value="">Alege clientul</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}</select></label>
+              <label className="text-sm font-semibold text-[#4A5B54]">Tip lucrare<select className="input mt-1.5" value={jobType} onChange={(e) => setJobType(e.target.value)}>{jobTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            </div>
+            {jobHints[jobType] && <div className="rounded-xl bg-mint p-3 text-sm font-medium text-[#0B5F43]">{jobHints[jobType]}</div>}
+            {showInclusions && <div className="flex flex-wrap gap-2">{inclusionOptions.map(([key, label]) => <label className={`flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold ${inclusions[key] ? 'border-cyanx bg-mint text-[#0B5F43]' : 'border-[#D5DFDA] text-[#4A5B54]'}`} key={key}><input type="checkbox" className="accent-[#0B7A55]" checked={inclusions[key]} onChange={(e) => setInclusions({ ...inclusions, [key]: e.target.checked })} /> {label}</label>)}</div>}
             <LinesEditor lines={input.lucrari} total={preview.lines_total} onAdd={addLine} onUpdate={updateLine} onRemove={removeLine} />
-            {hasLines
-              ? <p className="text-xs text-slate-400 sm:col-span-2">Benchmark-ul se calculeaza din lucrarile de mai sus. Cantitatea si pretul / unitate de mai jos nu se mai folosesc.</p>
-              : <>
-                <NumericField label="Cantitate / unitati" field="cantitate" input={input} patch={patch} />
-                <NumericField label="Pret benchmark / unitate" field="pret_benchmark_per_unitate" input={input} patch={patch} step={.5} />
-              </>}
-            <NumericField label="Pret oferta fara TVA" field="oferta_fara_tva" input={input} patch={(values) => patch({ ...values, manual_offer_override: true })} />
-            <label className="text-xs text-slate-400">Marja oferta calculata<input className="input mt-1" readOnly value={pct(result.real_net_margin)} /></label>
-            <NumericField label="Marja neta dorita %" field="marja_dorita_percent" input={input} patch={patch} />
-          </div>
-        </section>
+            {!hasLines && <div className="grid gap-3 sm:grid-cols-2">
+              <NumericField label="Cantitate / unități" field="cantitate" input={input} patch={patch} />
+              <NumericField label="Preț benchmark / unitate" field="pret_benchmark_per_unitate" input={input} patch={patch} step={.5} />
+            </div>}
+            <div className="grid gap-3 rounded-xl bg-canvas p-4 sm:grid-cols-3">
+              <NumericField label="Preț ofertă fără TVA" field="oferta_fara_tva" input={input} patch={(values) => patch({ ...values, manual_offer_override: true })} />
+              <NumericField label="Marjă netă dorită %" field="marja_dorita_percent" input={input} patch={patch} />
+              <div className="flex flex-col justify-end gap-2">
+                <button className="btn-ghost" onClick={applyRecommended}><Sparkles size={16} /> Aplică recomandat</button>
+              </div>
+            </div>
+            {hasLines && priceAdjustment !== 0 && <p className="text-sm text-muted">Prețul pus de mână diferă de totalul lucrărilor cu {ron(priceAdjustment)}; pe oferta tipărită apare ca „Ajustare preț”.</p>}
+          </section>
 
-        {groups.map((group) => <section className="card p-4" key={group.title}>
-          <h3 className="mb-2 text-sm font-semibold uppercase text-cyanx">{group.title}</h3>
-          {group.hint && <p className="mb-3 text-xs text-slate-400">{group.hint}</p>}
-          {group.title.startsWith('5') && <div className="mb-3 grid gap-2 sm:grid-cols-2">
-            <label className="text-xs text-slate-400">Regim firma<select className="input mt-1" value={input.regim_fiscal} onChange={(e) => patch({ regim_fiscal: e.target.value })}><option value="none">Fara impozit firma</option><option value="micro">Micro - venit</option><option value="profit">Impozit pe profit</option></select></label>
-            <div className="flex flex-wrap items-center gap-4 pt-5 text-xs"><label><input type="checkbox" checked={input.platitor_tva} onChange={(e) => patch({ platitor_tva: e.target.checked })} /> Platitor TVA</label><label><input type="checkbox" checked={input.aplica_dividende} onChange={(e) => patch({ aplica_dividende: e.target.checked })} /> Cash dupa dividende</label></div>
-          </div>}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{group.fields.map((item) => <NumericField key={item.field} {...item} input={input} patch={patch} />)}</div>
-        </section>)}
+          {groups.map((group, index) => <details key={group.title} className="card group p-6" open={index < 2}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xl font-extrabold tracking-tight text-ink">
+              {group.title.replace(/^\d+ - /, '')}
+              <span className="text-sm font-semibold text-muted group-open:hidden">Arată</span>
+            </summary>
+            {group.hint && <p className="mt-2 text-sm text-muted">{group.hint}</p>}
+            {group.title.startsWith('5') && <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-[#4A5B54]">Regim firmă<select className="input mt-1.5" value={input.regim_fiscal} onChange={(e) => patch({ regim_fiscal: e.target.value })}><option value="none">Fără impozit firmă</option><option value="micro">Micro – venit</option><option value="profit">Impozit pe profit</option></select></label>
+              <div className="flex flex-wrap items-center gap-5 pt-6 text-sm font-semibold"><label className="flex items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-[#0B7A55]" checked={input.platitor_tva} onChange={(e) => patch({ platitor_tva: e.target.checked })} /> Plătitor TVA</label><label className="flex items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-[#0B7A55]" checked={input.aplica_dividende} onChange={(e) => patch({ aplica_dividende: e.target.checked })} /> Cash după dividende</label></div>
+            </div>}
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{group.fields.map((item) => <NumericField key={item.field} {...item} input={input} patch={patch} />)}</div>
+          </details>)}
+        </div>
+
+        <aside className="grid content-start gap-6">
+          <section className="card grid gap-3 p-6" aria-label="Scenarii preț">
+            <h2 className="text-xl font-extrabold tracking-tight">Scenarii de preț</h2>
+            {scenarios.map((scenario) => {
+              const active = scenario.id === 'target';
+              return <button key={scenario.id} className={`flex min-h-[52px] items-center justify-between rounded-xl px-4 text-left text-[15px] transition hover:border-cyanx ${active ? 'border-2 border-cyanx bg-[#F1FAF5]' : 'border border-line bg-white'}`} onClick={() => patch({ oferta_fara_tva: Math.round(scenario.price), manual_offer_override: true })}>
+                <span className={active ? 'font-bold' : 'font-semibold'}>{active ? 'Țintă recomandată' : scenario.label}</span>
+                <span><b>{ron(scenario.price)}</b> <span className={active ? 'text-cyanx' : 'text-muted'}>· {pct(scenario.margin)}</span></span>
+              </button>;
+            })}
+            <button className="btn-ghost" onClick={applyBenchmark}><Gauge size={16} /> Folosește benchmark</button>
+          </section>
+
+          <section className="card grid gap-4 p-6" aria-label="Structura costului">
+            <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-extrabold tracking-tight">Unde se duc banii</h2><StatusBadge status={result.margin_status} /></div>
+            <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-lg bg-canvas">
+              {breakdown.map((row) => <div key={row.label} title={`${row.label}: ${ron(row.value)}`} style={{ width: `${totalBreakdown ? row.value / totalBreakdown * 100 : 0}%`, background: row.color }} />)}
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+              {breakdown.map((row) => <div key={row.label} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-[#4A5B54]"><span className="h-2.5 w-2.5 flex-none rounded-sm" style={{ background: row.color }} /><span className="truncate">{row.label}</span></span><b>{ron(row.value)}</b></div>)}
+            </div>
+          </section>
+
+          <details className="overflow-hidden rounded-2xl border border-line bg-white">
+            <summary className="flex min-h-[48px] cursor-pointer items-center gap-2 px-4 text-sm font-bold text-[#4A5B54]"><Calculator size={16} /> Consolă rapidă (comenzi text)</summary>
+            <div className="h-44 overflow-auto border-t border-line bg-canvas p-3 font-mono text-xs leading-6 text-[#0B5F43]">{consoleLines.map((line, index) => <div key={`${line}-${index}`}>{line}</div>)}</div>
+            <div className="flex border-t border-line"><input aria-label="Comandă" className="min-w-0 flex-1 bg-transparent px-3 py-3 font-mono text-xs outline-none" placeholder="help, completare, recomandat..." value={consoleInput} onChange={(e) => setConsoleInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') runConsole(); }} /><button className="px-4 text-cyanx" onClick={() => runConsole()} title="Rulează" aria-label="Rulează"><Play size={16} /></button></div>
+          </details>
+        </aside>
       </div>
 
-      <aside className="grid content-start gap-4">
-        <section className="card grid gap-3 p-4">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <select className="input" value={clientId} onChange={(e) => setClientId(e.target.value)}><option value="">Client pentru salvare</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}</select>
-            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <button className="btn-primary" onClick={save}><Save size={16} /> Salveaza oferta</button>
-        </section>
-
-        <section className="grid gap-3 sm:grid-cols-2">
-          <Kpi label="Oferta fara TVA" value={ron(result.offer_without_vat)} sub={`TVA ${ron(result.vat_value)} | Total ${ron(result.total_client)}`} />
-          <Kpi label="Cost intern" value={ron(result.internal_cost)} sub={`Overhead ${ron(result.allocated_overhead)} | Amortizare ${ron(result.allocated_depreciation)}`} />
-          <Kpi label="Profit net" value={ron(result.net_profit)} sub={`Operational ${ron(result.operational_profit)} | Taxa ${ron(result.company_tax)}`} status={result.margin_status} />
-          <Kpi label="Marja neta" value={pct(result.real_net_margin)} sub={`Cash dividende ${ron(result.cash_after_dividends)}`} status={result.margin_status} />
-        </section>
-
-        <section className="card p-4">
-          <div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Breakdown costuri</h3><StatusBadge status={result.margin_status} /></div>
-          <div className="grid gap-3">{costRows.map((row) => {
-            const value = row.key === 'transport_extra' ? result.transport_cost + result.extra_cost : Number(result[row.key]);
-            return <div key={row.key} className="grid grid-cols-[130px_1fr_86px] items-center gap-2 text-xs"><span className="truncate text-slate-400">{row.label}</span><div className="h-2 overflow-hidden rounded-full bg-white/[.06]"><div className="h-full rounded-full bg-cyanx transition-all" style={{ width: `${totalBreakdown ? Math.min(100, value / totalBreakdown * 100) : 0}%` }} /></div><b className="text-right">{ron(value)}</b></div>;
-          })}</div>
-        </section>
-
-        <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase text-slate-400">Scenarii pret</h3>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{scenarios.map((scenario) => <button key={scenario.id} className="card p-3 text-left transition hover:border-cyanx" onClick={() => patch({ oferta_fara_tva: Math.round(scenario.price), manual_offer_override: true })}><div className="text-[10px] uppercase text-slate-400">{scenario.label}</div><b className="mt-1 block text-sm text-cyanx">{ron(scenario.price)}</b><span className="text-xs text-slate-400">{pct(scenario.margin)}</span></button>)}</div>
-        </section>
-
-        <section className="overflow-hidden rounded-lg border border-cyanx/30 bg-black/45">
-          <div className="flex items-center gap-2 border-b border-cyanx/20 bg-cyanx/10 px-3 py-2 text-xs text-cyanx"><Calculator size={14} /> innova-clean ~ motor financiar v2.0</div>
-          <div className="h-44 overflow-auto p-3 font-mono text-xs leading-6 text-greenx">{consoleLines.map((line, index) => <div key={`${line}-${index}`}>{line}</div>)}</div>
-          <div className="flex border-t border-cyanx/20"><input className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-xs outline-none" placeholder="help, completare, recomandat..." value={consoleInput} onChange={(e) => setConsoleInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') runConsole(); }} /><button className="px-3 text-cyanx" onClick={() => runConsole()} title="Ruleaza"><Play size={16} /></button></div>
-        </section>
-
-        {result.warnings.map((warning) => <div key={warning} className="rounded-lg border border-yellow-300/30 bg-yellow-300/10 p-3 text-sm text-yellow-100">{warning}</div>)}
-      </aside>
-
       <section className="print-offer hidden">
-        <h1>InovaClean</h1>
-        <div className="print-meta"><span>Oferta de pret</span><span>{today}</span></div>
-        {clientName && <p className="print-client">Catre: <b>{clientName}</b></p>}
+        <img src="/innova-clean-logo.png" alt="Innova Clean" style={{ height: 48 }} />
+        <div className="print-meta"><span>Ofertă de preț</span><span>{today}</span></div>
+        {clientName && <p className="print-client">Către: <b>{clientName}</b></p>}
         <h2>{title}</h2>
         <p>{selectedJob}</p>
         {hasLines && <table className="print-lines">
-          <thead><tr><th>Lucrare</th><th>Cantitate</th><th>Pret / unitate</th><th>Total fara TVA</th></tr></thead>
+          <thead><tr><th>Lucrare</th><th>Cantitate</th><th>Preț / unitate</th><th>Total fără TVA</th></tr></thead>
           <tbody>
             {input.lucrari.map((line, index) => <tr key={index}><td>{line.nume.trim() || `Lucrare ${index + 1}`}</td><td>{qty(line.cantitate)} {line.unitate || 'mp'}</td><td>{lei(line.pret_unitar)}</td><td>{lei(lineTotal(line))}</td></tr>)}
-            {priceAdjustment !== 0 && <tr><td colSpan={3}>Ajustare pret</td><td>{lei(priceAdjustment)}</td></tr>}
+            {priceAdjustment !== 0 && <tr><td colSpan={3}>Ajustare preț</td><td>{lei(priceAdjustment)}</td></tr>}
           </tbody>
         </table>}
         {showInclusions && <ul>{inclusionOptions.filter(([key]) => inclusions[key]).map(([key, label]) => <li key={key}>{label}</li>)}</ul>}
-        <div className="print-total"><span>Oferta fara TVA</span><b>{lei(result.offer_without_vat)}</b></div>
-        <div className="print-total"><span>TVA ({input.platitor_tva ? `${input.tva_percent}%` : 'neplatitor'})</span><b>{lei(result.vat_value)}</b></div>
+        <div className="print-total"><span>Ofertă fără TVA</span><b>{lei(result.offer_without_vat)}</b></div>
+        <div className="print-total"><span>TVA ({input.platitor_tva ? `${input.tva_percent}%` : 'neplătitor'})</span><b>{lei(result.vat_value)}</b></div>
         <div className="print-total strong"><span>Total client</span><b>{lei(result.total_client)}</b></div>
       </section>
     </div>
@@ -321,29 +348,37 @@ const qty = (value: number) => new Intl.NumberFormat('ro-RO', { maximumFractionD
 const lei = (value: number) => new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value || 0);
 
 function LinesEditor({ lines, total, onAdd, onUpdate, onRemove }: { lines: QuoteLine[]; total: number; onAdd: () => void; onUpdate: (index: number, values: Partial<QuoteLine>) => void; onRemove: (index: number) => void }) {
-  return <div className="grid gap-2 sm:col-span-2">
-    <div className="flex items-center justify-between">
-      <span className="text-xs font-semibold uppercase text-slate-400">Lucrari adaugate manual</span>
-      <button type="button" className="btn-ghost" onClick={onAdd}><Plus size={16} /> Adauga lucrare</button>
+  const cell = 'w-full rounded-lg border border-transparent bg-transparent px-2 py-2 text-[15px] text-ink outline-none hover:border-line focus:border-cyanx focus:bg-white';
+  return <div className="grid gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-xl font-extrabold tracking-tight">Lucrări incluse</h2>
+      <button type="button" className="btn border border-dashed border-cyanx bg-[#F1FAF5] text-[#0B6B4B] hover:bg-mint" onClick={onAdd}><Plus size={16} /> Adaugă lucrare</button>
     </div>
-    {lines.length === 0 && <p className="text-xs text-slate-500">Nicio lucrare adaugata. Folosesti cantitatea si pretul benchmark de mai jos, sau adaugi lucrari cu nume, cantitate si pret.</p>}
-    {lines.map((line, index) => <div key={index} className="grid grid-cols-2 items-end gap-2 rounded-lg border border-white/10 p-2 sm:grid-cols-[minmax(0,2fr)_90px_70px_100px_100px_auto]">
-      <label className="col-span-2 text-xs text-slate-400 sm:col-span-1">Lucrare<input className="input mt-1" placeholder="ex. Pardoseli hala" value={line.nume} onChange={(e) => onUpdate(index, { nume: e.target.value })} /></label>
-      <label className="text-xs text-slate-400">Cantitate<input className="input mt-1" type="number" min="0" step="1" value={line.cantitate} onChange={(e) => onUpdate(index, { cantitate: Number(e.target.value) })} /></label>
-      <label className="text-xs text-slate-400">Unitate<input className="input mt-1" list="quote-units" value={line.unitate} onChange={(e) => onUpdate(index, { unitate: e.target.value })} /></label>
-      <label className="text-xs text-slate-400">Pret / unitate<input className="input mt-1" type="number" min="0" step=".5" value={line.pret_unitar} onChange={(e) => onUpdate(index, { pret_unitar: Number(e.target.value) })} /></label>
-      <div className="text-xs text-slate-400">Total<div className="mt-1 py-2 font-semibold text-white">{lei(lineTotal(line))}</div></div>
-      <button type="button" className="btn-ghost justify-self-end" title="Sterge lucrarea" onClick={() => onRemove(index)}><Trash2 size={16} /></button>
-    </div>)}
+    {lines.length === 0 && <p className="rounded-xl bg-canvas p-4 text-sm text-muted">Nicio lucrare adăugată. Folosește cantitatea și prețul benchmark de mai jos sau adaugă lucrări cu nume, cantitate și preț.</p>}
+    {lines.length > 0 && <div className="overflow-x-auto">
+      <div className="min-w-[560px]">
+        <div className="grid grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1fr)_44px] gap-2 border-b border-line px-1 pb-2 text-xs font-bold uppercase tracking-[0.06em] text-muted">
+          <div>Lucrare</div><div>Cantitate</div><div>Unitate</div><div>Preț / unitate</div><div className="text-right">Total</div><div />
+        </div>
+        {lines.map((line, index) => <div key={index} className="grid grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 border-b border-line px-1 py-1.5">
+          <input aria-label="Lucrare" className={`${cell} font-bold`} placeholder="ex. Pardoseli hală" value={line.nume} onChange={(e) => onUpdate(index, { nume: e.target.value })} />
+          <input aria-label="Cantitate" className={cell} type="number" min="0" step="1" value={line.cantitate} onChange={(e) => onUpdate(index, { cantitate: Number(e.target.value) })} />
+          <input aria-label="Unitate" className={cell} list="quote-units" value={line.unitate} onChange={(e) => onUpdate(index, { unitate: e.target.value })} />
+          <input aria-label="Preț pe unitate" className={cell} type="number" min="0" step=".5" value={line.pret_unitar} onChange={(e) => onUpdate(index, { pret_unitar: Number(e.target.value) })} />
+          <div className="px-2 text-right text-[15px] font-bold">{lei(lineTotal(line))}</div>
+          <button type="button" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-red-700" title="Șterge lucrarea" aria-label="Șterge lucrarea" onClick={() => onRemove(index)}><Trash2 size={16} /></button>
+        </div>)}
+        <div className="flex justify-between px-1 pt-4 text-base font-extrabold"><span>Total lucrări fără TVA</span><span className="text-[#0B6B4B]">{lei(total)}</span></div>
+      </div>
+    </div>}
     <datalist id="quote-units"><option value="mp" /><option value="ml" /><option value="buc" /><option value="ore" /><option value="lucrare" /></datalist>
-    {lines.length > 0 && <div className="flex justify-between text-sm"><span className="text-slate-400">Total lucrari fara TVA</span><b className="text-cyanx">{lei(total)}</b></div>}
   </div>;
 }
 
 function NumericField({ label, field, input, patch, step = 1 }: { label: string; field: NumericField; input: QuoteInput; patch: (values: Partial<QuoteInput>) => void; step?: number }) {
-  return <label className="text-xs text-slate-400">{label}<input className="input mt-1" type="number" min="0" step={step} value={numberValue(input, field)} onChange={(e) => patch({ [field]: Number(e.target.value) })} /></label>;
+  return <label className="text-sm font-semibold text-[#4A5B54]">{label}<input className="input mt-1.5" type="number" min="0" step={step} value={numberValue(input, field)} onChange={(e) => patch({ [field]: Number(e.target.value) })} /></label>;
 }
 
-function Kpi({ label, value, sub, status }: { label: string; value: string; sub: string; status?: string }) {
-  return <div className={`card border-t-2 p-4 ${status === 'verde' ? 'border-t-greenx' : status === 'rosu' ? 'border-t-red-400' : 'border-t-cyanx'}`}><div className="text-[10px] font-semibold uppercase text-slate-400">{label}</div><div className="my-2 text-xl font-bold text-white">{value}</div><div className="text-xs text-slate-400">{sub}</div></div>;
+function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'good' | 'bad' }) {
+  return <div className="rounded-2xl border border-line bg-white p-5"><div className="text-sm font-semibold text-muted">{label}</div><div className={`mt-2 text-[30px] font-extrabold tracking-tight ${tone === 'good' ? 'text-[#0B6B4B]' : tone === 'bad' ? 'text-red-700' : 'text-ink'}`}>{value}</div><div className="mt-1 text-sm text-muted">{sub}</div></div>;
 }

@@ -113,12 +113,12 @@ export default function ServicesCalendarPage() {
 
   return (
     <div className="grid gap-4">
-      {error && <div className="card border-red-400/40 p-3 text-sm text-red-200">{error}</div>}
+      {error && <div className="card border-red-400/40 p-3 text-sm text-red-700">{error}</div>}
 
       <section className="card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <h2 className="flex items-center gap-2 font-semibold"><CalendarDays size={18} /> Calendar operational</h2>
-          <p className="mt-1 text-xs text-slate-400">{isEmployee ? 'Lucrarile tale si oportunitati de asignare' : 'Planificare lucrari si disponibilitate angajati'}</p>
+          <p className="mt-1 text-xs text-muted">{isEmployee ? 'Lucrarile tale si oportunitati de asignare' : 'Planificare lucrari si disponibilitate angajati'}</p>
         </div>
         <div className="flex items-center gap-2">
           <button className="btn-ghost" title="Saptamana precedenta" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={16} /></button>
@@ -129,7 +129,7 @@ export default function ServicesCalendarPage() {
 
       <section className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-7">
         {days.map((day, index) => <div className="card min-h-44 p-3" key={day.toISOString()}>
-          <div className="mb-3 border-b border-line pb-2 text-xs text-slate-400"><b className="block text-slate-100">{dayNames[index]}</b>{day.toLocaleDateString('ro-RO')}</div>
+          <div className="mb-3 border-b border-line pb-2 text-xs text-muted"><b className="block text-ink">{dayNames[index]}</b>{day.toLocaleDateString('ro-RO')}</div>
           <div className="grid gap-2">{jobs.filter((job) => sameDay(job.scheduled_start, day)).map((job) => <JobCard key={job.id} job={job} canManage={canManage} onSelect={() => selectJob(job)} onUnassign={unassign} />)}</div>
         </div>)}
       </section>
@@ -146,29 +146,29 @@ export default function ServicesCalendarPage() {
 
         <section className="card p-4">
           <h3 className="mb-3 flex items-center gap-2 font-semibold"><UserPlus size={16} /> Asignare angajati</h3>
-          {!selectedJob && <p className="text-sm text-slate-400">Selecteaza o lucrare din calendar pentru a vedea angajatii disponibili.</p>}
+          {!selectedJob && <p className="text-sm text-muted">Selecteaza o lucrare din calendar pentru a vedea angajatii disponibili.</p>}
           {selectedJob && <div>
-            <div className="mb-3 rounded-lg bg-white/[.04] p-3"><b>{selectedJob.title}</b><div className="text-xs text-slate-400">{interval(selectedJob)}</div></div>
+            <div className="mb-3 rounded-lg bg-canvas p-3"><b>{selectedJob.title}</b><div className="text-xs text-muted">{interval(selectedJob)}</div></div>
             <div className="grid gap-2 sm:grid-cols-2">{employees.map((employee) => <button className="btn-ghost justify-between" key={employee.id} onClick={() => assign(employee.id)}><span>{employee.full_name}</span><Plus size={15} /></button>)}</div>
-            {!employees.length && <div className="text-sm text-yellow-200">Nu exista angajati disponibili in acest interval.</div>}
+            {!employees.length && <div className="text-sm text-amber-800">Nu exista angajati disponibili in acest interval.</div>}
           </div>}
         </section>
       </div>}
 
       {canManage && <section className="card p-4">
         <h3 className="mb-3 flex items-center gap-2 font-semibold"><Users size={16} /> Cereri de asignare in asteptare</h3>
-        <div className="grid gap-2">{pendingRequests.map((request) => <div className="grid gap-2 rounded-lg bg-white/[.04] p-3 sm:grid-cols-[1fr_auto]" key={request.id}><div><b>{request.employee.full_name}</b><div className="text-sm text-slate-300">Lucrare #{request.service_job_id}: {request.reason}</div></div><div className="flex gap-2"><button className="btn-ghost text-greenx" onClick={() => review(request.id, 'approved')}><Check size={15} /> Aproba</button><button className="btn-ghost text-red-200" onClick={() => review(request.id, 'rejected')}><X size={15} /> Respinge</button></div></div>)}</div>
-        {!pendingRequests.length && <div className="text-sm text-slate-400">Nu exista cereri in asteptare.</div>}
+        <div className="grid gap-2">{pendingRequests.map((request) => <div className="grid gap-2 rounded-lg bg-canvas p-3 sm:grid-cols-[1fr_auto]" key={request.id}><div><b>{request.employee.full_name}</b><div className="text-sm text-slate-700">Lucrare #{request.service_job_id}: {request.reason}</div></div><div className="flex gap-2"><button className="btn-ghost text-greenx" onClick={() => review(request.id, 'approved')}><Check size={15} /> Aproba</button><button className="btn-ghost text-red-700" onClick={() => review(request.id, 'rejected')}><X size={15} /> Respinge</button></div></div>)}</div>
+        {!pendingRequests.length && <div className="text-sm text-muted">Nu exista cereri in asteptare.</div>}
       </section>}
 
       {isEmployee && <section className="card p-4">
         <h3 className="mb-3 flex items-center gap-2 font-semibold"><UserPlus size={16} /> Lucrari disponibile pentru solicitare</h3>
-        <div className="grid gap-2 md:grid-cols-2">{availableJobs.map((job) => <div className="rounded-lg bg-white/[.04] p-3" key={job.id}><b>{job.title}</b><div className="mb-2 text-xs text-slate-400">{new Date(job.scheduled_start).toLocaleString('ro-RO')} · {interval(job)}</div><button className="btn-ghost" onClick={() => setRequestJobId(job.id)}>Solicita asignare</button>{requestJobId === job.id && <div className="mt-2 grid gap-2"><textarea className="input" placeholder="Motivul solicitarii" value={reason} onChange={(e) => setReason(e.target.value)} /><button className="btn-primary" onClick={requestAssignment}>Trimite solicitarea</button></div>}</div>)}</div>
+        <div className="grid gap-2 md:grid-cols-2">{availableJobs.map((job) => <div className="rounded-lg bg-canvas p-3" key={job.id}><b>{job.title}</b><div className="mb-2 text-xs text-muted">{new Date(job.scheduled_start).toLocaleString('ro-RO')} · {interval(job)}</div><button className="btn-ghost" onClick={() => setRequestJobId(job.id)}>Solicita asignare</button>{requestJobId === job.id && <div className="mt-2 grid gap-2"><textarea className="input" placeholder="Motivul solicitarii" value={reason} onChange={(e) => setReason(e.target.value)} /><button className="btn-primary" onClick={requestAssignment}>Trimite solicitarea</button></div>}</div>)}</div>
       </section>}
 
       {isEmployee && <section className="card p-4">
         <h3 className="mb-3 font-semibold">Solicitarile mele</h3>
-        <div className="grid gap-2">{requests.map((request) => <div className="flex items-center justify-between rounded-lg bg-white/[.04] p-3 text-sm" key={request.id}><span>Lucrare #{request.service_job_id}: {request.reason}</span><StatusBadge status={request.status} /></div>)}</div>
+        <div className="grid gap-2">{requests.map((request) => <div className="flex items-center justify-between rounded-lg bg-canvas p-3 text-sm" key={request.id}><span>Lucrare #{request.service_job_id}: {request.reason}</span><StatusBadge status={request.status} /></div>)}</div>
       </section>}
     </div>
   );
@@ -177,11 +177,11 @@ export default function ServicesCalendarPage() {
 function JobCard({ job, canManage, onSelect, onUnassign }: { job: ServiceJob; canManage: boolean; onSelect: () => void; onUnassign: (jobId: number, employeeId: number) => void }) {
   return <article className="rounded-lg border border-cyanx/20 bg-cyanx/10 p-2 text-xs">
     <button className="w-full text-left" onClick={onSelect}>
-      <b className="block text-slate-100">{job.title}</b>
+      <b className="block text-ink">{job.title}</b>
       <span className="mt-1 flex items-center gap-1 text-cyanx"><Clock3 size={12} /> {interval(job)}</span>
     </button>
-    <div className="mt-2 grid gap-1">{job.employee_assignments.map((assignment) => <div className="flex items-center justify-between gap-1 text-slate-300" key={assignment.id}><span className="truncate">{assignment.employee.full_name}</span>{canManage && <button className="text-red-200" title="Elimina asignarea" onClick={() => onUnassign(job.id, assignment.employee_id)}><X size={12} /></button>}</div>)}</div>
-    {!job.employee_assignments.length && <span className="mt-2 block text-yellow-200">Fara angajati asignati</span>}
+    <div className="mt-2 grid gap-1">{job.employee_assignments.map((assignment) => <div className="flex items-center justify-between gap-1 text-slate-700" key={assignment.id}><span className="truncate">{assignment.employee.full_name}</span>{canManage && <button className="text-red-700" title="Elimina asignarea" onClick={() => onUnassign(job.id, assignment.employee_id)}><X size={12} /></button>}</div>)}</div>
+    {!job.employee_assignments.length && <span className="mt-2 block text-amber-800">Fara angajati asignati</span>}
   </article>;
 }
 

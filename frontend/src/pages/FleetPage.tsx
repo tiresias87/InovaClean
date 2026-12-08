@@ -4,10 +4,10 @@ import StatusBadge from '../components/ui/StatusBadge';
 import type { Vehicle } from '../types';
 
 function reminderColor(date?: string) {
-  if (!date) return 'text-slate-400';
+  if (!date) return 'text-muted';
   const days = (new Date(date).getTime() - Date.now()) / 86400000;
-  if (days <= 7) return 'text-red-200';
-  if (days <= 30) return 'text-yellow-200';
+  if (days <= 7) return 'text-red-700';
+  if (days <= 30) return 'text-amber-800';
   return 'text-greenx';
 }
 

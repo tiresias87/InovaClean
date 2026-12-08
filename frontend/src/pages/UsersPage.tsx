@@ -22,7 +22,7 @@ export default function UsersPage() {
         <button className="btn-primary">Creeaza utilizator</button>
       </form>
       <div className="card overflow-hidden">
-        {users.map((u) => <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4"><div><b>{u.full_name}</b><div className="text-sm text-slate-400">{u.email}</div></div><select className="input max-w-44" value={u.role} onChange={(e) => update(`/users/${u.id}`, { role: e.target.value }).then(load)}>{['admin','manager','agent','team_lead','employee'].map((r) => <option key={r}>{r}</option>)}</select></div>)}
+        {users.map((u) => <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4"><div><b>{u.full_name}</b><div className="text-sm text-muted">{u.email}</div></div><select className="input max-w-44" value={u.role} onChange={(e) => update(`/users/${u.id}`, { role: e.target.value }).then(load)}>{['admin','manager','agent','team_lead','employee'].map((r) => <option key={r}>{r}</option>)}</select></div>)}
       </div>
     </div>
   );

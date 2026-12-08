@@ -13,7 +13,7 @@ export default function SettingsPage() {
   return (
     <div className="card p-4">
       <div className="grid gap-3 md:grid-cols-3">
-        {keys.map((key) => <label key={key} className="text-xs text-slate-400">{key.replaceAll('_', ' ')}<input className="input mt-1" type="number" value={settings[key] ?? 0} onChange={(e) => setSettings({ ...settings, [key]: Number(e.target.value) })} /></label>)}
+        {keys.map((key) => <label key={key} className="text-xs text-muted">{key.replaceAll('_', ' ')}<input className="input mt-1" type="number" value={settings[key] ?? 0} onChange={(e) => setSettings({ ...settings, [key]: Number(e.target.value) })} /></label>)}
       </div>
       <button className="btn-primary mt-4" onClick={save}>Salveaza setari</button>
     </div>
