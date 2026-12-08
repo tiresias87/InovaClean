@@ -102,19 +102,36 @@ export interface ServiceAssignmentRequest {
   employee: Pick<User, 'id' | 'full_name' | 'email'>;
 }
 
+export interface VehicleReminder {
+  id: number;
+  vehicle_id: number;
+  type: 'itp' | 'asigurare' | 'rovinieta' | 'revizie' | 'alta';
+  title?: string | null;
+  due_date: string;
+  due_km?: number | null;
+  amount?: number | string | null;
+  repeat?: string | null;
+  notify_days_before: number;
+  is_completed: boolean;
+  notes?: string | null;
+}
+
 export interface Vehicle {
   id: number;
   name: string;
   license_plate: string;
-  brand?: string;
-  model?: string;
+  brand?: string | null;
+  model?: string | null;
+  year?: number | null;
   current_km: number;
-  itp_expiry_date?: string;
-  insurance_expiry_date?: string;
-  rovinieta_expiry_date?: string;
-  service_expiry_date?: string;
+  itp_expiry_date?: string | null;
+  insurance_expiry_date?: string | null;
+  rovinieta_expiry_date?: string | null;
+  service_expiry_date?: string | null;
+  notes?: string | null;
+  photo_url?: string | null;
   status: string;
-  reminders: { id: number; type: string; due_date: string; is_completed: boolean }[];
+  reminders: VehicleReminder[];
 }
 
 export interface QuoteResult {
@@ -149,4 +166,30 @@ export interface QuoteResult {
   cash_after_dividends: number;
   margin_status: string;
   warnings: string[];
+}
+
+export type QuoteStatus = 'ciorna' | 'trimisa' | 'acceptata' | 'respinsa' | 'programata';
+
+export interface Quote {
+  id: number;
+  client_id: number;
+  client_name?: string | null;
+  location_id?: number | null;
+  title: string;
+  service_type?: string | null;
+  status: QuoteStatus;
+  number?: string | null;
+  valid_until?: string | null;
+  notes?: string | null;
+  service_job_id?: number | null;
+  offer_without_vat: number | string;
+  total_client: number | string;
+  internal_cost: number | string;
+  net_profit: number | string;
+  real_net_margin: number | string;
+  margin_status: string;
+  input_data: Record<string, unknown>;
+  result_data: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
 }

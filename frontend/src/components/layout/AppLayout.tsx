@@ -1,4 +1,4 @@
-import { BarChart3, Calculator, CalendarDays, Car, LogOut, Package, Settings, Users, WalletCards } from 'lucide-react';
+import { BarChart3, Calculator, CalendarDays, Car, FileText, LogOut, Package, Settings, Users, WalletCards } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { User } from '../../types';
 import { roleLabel } from '../../utils/labels';
@@ -8,9 +8,10 @@ const nav = [
   { id: 'clients', label: 'Clienți', icon: Users, roles: ['admin', 'agent'] },
   { id: 'opportunities', label: 'Oportunități', icon: WalletCards, roles: ['admin', 'agent'] },
   { id: 'calculator', label: 'Calculator ofertare', icon: Calculator, roles: ['admin', 'manager', 'agent'] },
+  { id: 'offers', label: 'Oferte', icon: FileText, roles: ['admin', 'manager', 'agent'] },
   { id: 'orders', label: 'Comenzi', icon: Package, roles: ['admin', 'manager', 'agent'] },
   { id: 'services', label: 'Calendar lucrări', icon: CalendarDays, roles: ['admin', 'manager', 'team_lead', 'employee'] },
-  { id: 'fleet', label: 'Parc auto', icon: Car, roles: ['admin'] },
+  { id: 'fleet', label: 'Flotă', icon: Car, roles: ['admin'] },
   { id: 'users', label: 'Utilizatori', icon: Users, roles: ['admin', 'manager'] },
   { id: 'settings', label: 'Setări', icon: Settings, roles: ['admin'] },
 ];
@@ -52,12 +53,12 @@ export default function AppLayout({ user, page, setPage, onLogout, children }: {
         </header>
         {children}
       </main>
-      <nav className="fixed bottom-0 left-0 right-0 grid grid-cols-5 gap-1 border-t border-line bg-white p-2 md:hidden" aria-label="Meniu">
-        {visibleNav.slice(0, 5).map((item) => {
+      <nav className="fixed bottom-0 left-0 right-0 flex gap-1 overflow-x-auto border-t border-line bg-white p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:hidden" aria-label="Meniu">
+        {visibleNav.map((item) => {
           const Icon = item.icon;
           return (
-            <button key={item.id} onClick={() => setPage(item.id)} className={`rounded-xl p-2 text-xs font-semibold ${page === item.id ? 'bg-mint text-[#0B5F43]' : 'text-[#4A5B54]'}`}>
-              <Icon className="mx-auto mb-1" size={18} />
+            <button key={item.id} onClick={() => setPage(item.id)} aria-current={page === item.id ? 'page' : undefined} className={`flex min-w-[76px] flex-none flex-col items-center rounded-xl px-2 py-2 text-[11px] font-semibold leading-tight ${page === item.id ? 'bg-mint text-[#0B5F43]' : 'text-[#4A5B54]'}`}>
+              <Icon className="mb-1" size={18} />
               {item.label}
             </button>
           );

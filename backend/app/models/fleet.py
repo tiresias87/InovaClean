@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import Boolean, Date, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Date, Enum, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -23,6 +23,7 @@ class Vehicle(TimestampMixin, Base):
     rovinieta_expiry_date: Mapped[date | None] = mapped_column(Date)
     service_expiry_date: Mapped[date | None] = mapped_column(Date)
     notes: Mapped[str | None] = mapped_column(Text)
+    photo_url: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Enum("activ", "in_service", "inactiv", name="vehicle_status"), default="activ")
 
     reminders = relationship("VehicleReminder", back_populates="vehicle", cascade="all, delete-orphan")

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calculator, Eraser, Gauge, Play, Plus, Printer, Save, Sparkles, Trash2 } from 'lucide-react';
-import { calculateQuote, saveQuote } from '../api/quotes';
+import { Calculator, Eraser, FileText, Gauge, Play, Plus, Printer, Save, Sparkles, Trash2 } from 'lucide-react';
+import { calculateQuote, saveQuote, updateQuote } from '../api/quotes';
+import { get } from '../api/resources';
+import { useNav } from '../nav';
 import { list } from '../api/resources';
 import StatusBadge from '../components/ui/StatusBadge';
-import type { Client, QuoteResult } from '../types';
+import type { Client, Quote, QuoteResult } from '../types';
 import { pct, ron } from '../utils/formatters';
 import {
   buildScenarios,
@@ -106,7 +108,26 @@ function numberValue(input: QuoteInput, field: NumericField) {
   return typeof value === 'number' ? value : 0;
 }
 
-export default function QuoteCalculatorPage() {
+// Datele salvate vin de la server cu sumele ca text ("100.00"); le aducem la forma calculatorului.
+function inputFromSaved(data: Record<string, unknown>): QuoteInput {
+  const next: Record<string, unknown> = { ...defaultQuoteInput };
+  for (const [key, fallback] of Object.entries(defaultQuoteInput)) {
+    const value = data[key];
+    if (value === undefined || value === null) continue;
+    if (typeof fallback === 'number') next[key] = Number(value) || 0;
+    else if (typeof fallback === 'boolean') next[key] = Boolean(value);
+    else if (key === 'lucrari' && Array.isArray(value)) next[key] = value.map((line) => ({ nume: String(line.nume ?? ''), cantitate: Number(line.cantitate) || 0, unitate: String(line.unitate ?? 'mp'), pret_unitar: Number(line.pret_unitar) || 0 }));
+    else if (key === 'incluziuni' && Array.isArray(value)) next[key] = value.map(String);
+    else next[key] = value;
+  }
+  return next as QuoteInput;
+}
+
+export default function QuoteCalculatorPage({ quoteId }: { quoteId?: number }) {
+  const { navigate } = useNav();
+  const [editing, setEditing] = useState<Quote | null>(null);
+  const [saved, setSaved] = useState<Quote | null>(null);
+  const [saving, setSaving] = useState(false);
   const [input, setInput] = useState<QuoteInput>(defaultQuoteInput);
   const [clients, setClients] = useState<Client[]>([]);
   const [clientId, setClientId] = useState('');
@@ -120,6 +141,19 @@ export default function QuoteCalculatorPage() {
   const scenarios = useMemo(() => buildScenarios(input, result), [input, result]);
 
   useEffect(() => { list<Client>('/clients').then(setClients); }, []);
+  useEffect(() => {
+    if (!quoteId) return;
+    get<Quote>(`/quotes/${quoteId}`).then((quote) => {
+      const loaded = inputFromSaved(quote.input_data);
+      setEditing(quote);
+      setInput(loaded);
+      setTitle(quote.title);
+      setClientId(String(quote.client_id));
+      setJobType(quote.service_type && quote.service_type !== 'custom' ? quote.service_type : '');
+      const chosen = new Set(loaded.incluziuni);
+      if (chosen.size) setInclusions((current) => Object.fromEntries(Object.keys(current).map((key) => [key, chosen.has(key)])) as Record<InclusionKey, boolean>);
+    }).catch((error) => log(`Oferta nu a putut fi deschisă: ${error instanceof Error ? error.message : ''}`));
+  }, [quoteId]);
   useEffect(() => {
     if (preview.offer_without_vat <= 0) {
       setResult(preview);
@@ -168,6 +202,7 @@ export default function QuoteCalculatorPage() {
   }
 
   function reset() {
+    if (editing) { navigate({ page: 'calculator' }); return; }
     setInput(defaultQuoteInput);
     log('Calcul nou – câmpurile lucrării au fost golite.');
   }
@@ -193,13 +228,21 @@ export default function QuoteCalculatorPage() {
     if (!clientId) return alert('Alege clientul pentru ofertă.');
     if (preview.offer_without_vat <= 0) return alert('Prețul ofertei trebuie să fie mai mare decât 0.');
     const incluziuni = showInclusions ? inclusionOptions.filter(([key]) => inclusions[key]).map(([key]) => key) : [];
+    const body = { client_id: Number(clientId), title, service_type: jobType || 'custom', calculation: { ...toApiInput(input), incluziuni } };
+    setSaving(true);
     try {
-      await saveQuote({ client_id: Number(clientId), title, service_type: jobType || 'custom', calculation: { ...toApiInput(input), incluziuni } });
-      log('Oferta a fost salvată.');
+      const quote = editing ? await updateQuote(editing.id, body) : await saveQuote(body);
+      setSaved(quote);
+      setEditing(quote);
+      log(`Oferta ${quote.number || ''} a fost salvată.`);
+      // Adresa paginii primeste numarul ofertei, fara sa reincarce calculatorul.
+      if (!quoteId) window.history.replaceState(null, '', `#/calculator/${quote.id}`);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'eroare necunoscuta';
+      const message = error instanceof Error ? error.message : 'eroare necunoscută';
       log(`Oferta NU a fost salvată: ${message}`);
       alert(`Oferta nu a fost salvată: ${message}`);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -225,16 +268,23 @@ export default function QuoteCalculatorPage() {
     <div className="pricing-console grid gap-6">
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold uppercase tracking-[0.08em] text-cyanx">Ofertă nouă</div>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-cyanx">{editing ? <>Ofertă {editing.number} <StatusBadge status={editing.status} /></> : 'Ofertă nouă'}</div>
           <label className="sr-only" htmlFor="quote-title">Titlul ofertei</label>
           <input id="quote-title" className="mt-1 w-full max-w-2xl rounded-xl border border-transparent bg-transparent px-0 text-[28px] font-extrabold tracking-tight text-ink outline-none hover:border-line focus:border-cyanx focus:bg-white focus:px-3" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-ghost" onClick={reset}><Eraser size={16} /> Calcul nou</button>
           <button className="btn-ghost" onClick={() => window.print()}><Printer size={16} /> Print / PDF</button>
-          <button className="btn-primary" onClick={save}><Save size={16} /> Salvează oferta</button>
+          {editing && <button className="btn-ghost" onClick={() => navigate({ page: 'offers', id: editing.id, sub: 'document' })}><FileText size={16} /> Oferta pentru client</button>}
+          <button className="btn-primary" onClick={save} disabled={saving || editing?.status === 'programata'}><Save size={16} /> {saving ? 'Se salvează...' : editing ? 'Salvează modificările' : 'Salvează oferta'}</button>
         </div>
       </section>
+
+      {editing?.status === 'programata' && <div className="rounded-xl border border-line bg-white p-4 text-sm font-semibold text-[#4A5B54]">Oferta e deja programată ca lucrare, deci nu mai poate fi modificată. Poți face o copie: schimbă titlul, apoi apasă „Calcul nou” și salvează.</div>}
+      {saved && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyanx/40 bg-mint p-4 text-sm font-semibold text-[#0B5F43]">
+        <span>Oferta {saved.number} a fost salvată.</span>
+        <span className="flex flex-wrap gap-2"><button className="btn-ghost" onClick={() => navigate({ page: 'offers', id: saved.id, sub: 'document' })}><FileText size={16} /> Generează oferta de preț</button><button className="btn-ghost" onClick={() => navigate({ page: 'offers' })}>Toate ofertele</button></span>
+      </div>}
 
       <section aria-label="Indicatori" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Preț ofertă fără TVA" value={ron(result.offer_without_vat)} sub={`Total client ${ron(result.total_client)} cu TVA`} />

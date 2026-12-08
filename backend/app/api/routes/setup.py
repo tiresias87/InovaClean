@@ -4,12 +4,13 @@ Functioneaza doar cat timp nu exista niciun utilizator. Dupa primul cont, POST /
 """
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import func, inspect, select
+from sqlalchemy import func, inspect, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.database import Base, SessionLocal, engine
+from app.core.deps import require_roles
 from app.core.security import get_password_hash
 from app.models import PricingSettings, User
 
@@ -71,3 +72,37 @@ def run_setup(payload: SetupRequest):
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Baza de date nu este disponibila.")
     return {"status": "ok", "schema": method}
+
+
+def _alembic_config():
+    from alembic.config import Config
+
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    return config
+
+
+@router.get("/schema")
+def schema_status(_: User = Depends(require_roles("admin"))):
+    from alembic.script import ScriptDirectory
+
+    head = ScriptDirectory.from_config(_alembic_config()).get_current_head()
+    with engine.connect() as connection:
+        tables = inspect(connection).get_table_names()
+        current = connection.execute(text("SELECT version_num FROM alembic_version")).scalar() if "alembic_version" in tables else None
+    return {"current": current, "latest": head, "up_to_date": current == head}
+
+
+@router.post("/upgrade")
+def upgrade_schema(_: User = Depends(require_roles("admin"))):
+    """Aplică actualizările bazei de date (adaugă coloane/tabele noi; nu șterge date)."""
+    from alembic import command
+
+    config = _alembic_config()
+    with engine.connect() as connection:
+        tables = inspect(connection).get_table_names()
+    if "alembic_version" not in tables and "users" in tables:
+        # Baza a fost creată direct din modele: o marcăm la ultima versiune de dinainte de 08.12.2026.
+        command.stamp(config, "20260601_0002")
+    command.upgrade(config, "head")
+    return schema_status(_)

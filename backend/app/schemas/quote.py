@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 
 from typing import Literal
@@ -116,6 +116,36 @@ class QuoteCreate(BaseModel):
     calculation: QuoteCalculationInput
 
 
+QuoteStatus = Literal["ciorna", "trimisa", "acceptata", "respinsa", "programata"]
+
+
+class QuoteUpdate(BaseModel):
+    client_id: int | None = None
+    location_id: int | None = None
+    title: str | None = None
+    service_type: str | None = None
+    calculation: QuoteCalculationInput | None = None
+    valid_until: date | None = None
+    notes: str | None = None
+
+
+class QuoteStatusUpdate(BaseModel):
+    status: QuoteStatus
+
+
+class QuoteExecute(BaseModel):
+    scheduled_start: datetime
+    scheduled_end: datetime
+    location_id: int | None = None
+    instructions: str | None = None
+
+    @model_validator(mode="after")
+    def end_after_start(self):
+        if self.scheduled_end <= self.scheduled_start:
+            raise ValueError("Ora de final trebuie să fie după ora de început.")
+        return self
+
+
 class QuoteRead(BaseModel):
     id: int
     client_id: int
@@ -135,6 +165,12 @@ class QuoteRead(BaseModel):
     net_profit: Decimal
     real_net_margin: Decimal
     margin_status: str
+    status: str = "ciorna"
+    number: str | None = None
+    valid_until: date | None = None
+    notes: str | None = None
+    service_job_id: int | None = None
+    client_name: str | None = None
     input_data: dict
     result_data: dict
     created_at: datetime
