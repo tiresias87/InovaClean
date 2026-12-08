@@ -157,7 +157,7 @@ export default function ServicesCalendarPage() {
 
       {canManage && <section className="card p-4">
         <h3 className="mb-3 flex items-center gap-2 font-semibold"><Users size={16} /> Cereri de asignare în așteptare</h3>
-        <div className="grid gap-2">{pendingRequests.map((request) => <div className="grid gap-2 rounded-lg bg-canvas p-3 sm:grid-cols-[1fr_auto]" key={request.id}><div><b>{request.employee.full_name}</b><div className="text-sm text-slate-700">Lucrare #{request.service_job_id}: {request.reason}</div></div><div className="flex gap-2"><button className="btn-ghost text-greenx" onClick={() => review(request.id, 'approved')}><Check size={15} /> Aproba</button><button className="btn-ghost text-red-700" onClick={() => review(request.id, 'rejected')}><X size={15} /> Respinge</button></div></div>)}</div>
+        <div className="grid gap-2">{pendingRequests.map((request) => <div className="grid gap-2 rounded-lg bg-canvas p-3 sm:grid-cols-[1fr_auto]" key={request.id}><div><b>{request.employee.full_name}</b><div className="text-sm text-slate-700">Lucrare #{request.service_job_id}: {request.reason}</div></div><div className="flex gap-2"><button className="btn-ghost text-greenx" onClick={() => review(request.id, 'approved')}><Check size={15} /> Aprobă</button><button className="btn-ghost text-red-700" onClick={() => review(request.id, 'rejected')}><X size={15} /> Respinge</button></div></div>)}</div>
         {!pendingRequests.length && <div className="text-sm text-muted">Nu există cereri în așteptare.</div>}
       </section>}
 
