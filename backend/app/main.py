@@ -1,9 +1,11 @@
 from fastapi import FastAPI
 from sqlalchemy import inspect, text
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
 
 from app.api.routes import auth, clients, dashboard, fleet, locations, opportunities, orders, products, quotes, services, settings, setup, users
 from app.core.config import Settings, settings as app_settings
+from app.core import migrations
 from app.core.database import engine
 
 app = FastAPI(title="InovaClean API", version="0.1.0")
@@ -15,6 +17,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def update_database_once(request, call_next):
+    # La prima cerere a instantei, baza de date e adusa la ultima versiune (o singura data).
+    if request.url.path.startswith("/api") and not migrations._checked:
+        await run_in_threadpool(migrations.ensure_schema)
+    return await call_next(request)
+
 
 api_prefix = "/api"
 app.include_router(auth.router, prefix=api_prefix)
@@ -43,10 +53,9 @@ def health_db():
     default_url = Settings.model_fields["database_url"].default
     report = {
         "database_url_setat": app_settings.database_url != default_url,
-        "jwt_secret_setat": True,
         "conexiune": "netestata",
         "tabele_lipsa": None,
-        "utilizatori": None,
+        "actualizare_baza": "eroare" if migrations.last_error else "ok",
     }
     try:
         with engine.connect() as connection:
@@ -54,8 +63,6 @@ def health_db():
             report["conexiune"] = "ok"
             existing = set(inspect(connection).get_table_names())
             report["tabele_lipsa"] = sorted({"users", "clients", "quotes", "pricing_settings"} - existing)
-            if "users" in existing:
-                report["utilizatori"] = connection.execute(text("SELECT COUNT(*) FROM users")).scalar()
     except Exception as error:  # noqa: BLE001 - raportam doar tipul erorii, fara detalii de conexiune
         report["conexiune"] = f"eroare: {type(error).__name__}"
     return report
