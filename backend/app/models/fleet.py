@@ -39,6 +39,10 @@ class VehicleReminder(TimestampMixin, Base):
     notify_days_before: Mapped[int] = mapped_column(Integer, default=30)
     is_completed: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(String(120))
+    due_km: Mapped[int | None] = mapped_column(Integer)
+    amount: Mapped[float | None] = mapped_column(Numeric(12, 2))
+    repeat: Mapped[str | None] = mapped_column(String(20))
 
     vehicle = relationship("Vehicle", back_populates="reminders")
 
