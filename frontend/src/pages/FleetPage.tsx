@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Car, Pencil } from 'lucide-react';
-import { list } from '../api/resources';
+import { get, list } from '../api/resources';
 import VehicleForm from '../components/VehicleForm';
 import { useNav } from '../nav';
 import type { Vehicle } from '../types';
@@ -74,7 +74,7 @@ export default function FleetPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <button className="btn-primary flex-1" onClick={() => navigate({ page: 'fleet', id: vehicle.id })}>Fișa mașinii</button>
-                <button className="btn-ghost" onClick={() => setEditing(vehicle)} aria-label={`Editează ${vehicle.license_plate}`}><Pencil size={16} /></button>
+                <button className="btn-ghost" onClick={() => get<Vehicle>(`/fleet/vehicles/${vehicle.id}`).then(setEditing).catch((err) => alert(err instanceof Error ? err.message : 'Mașina nu a putut fi deschisă.'))} aria-label={`Editează ${vehicle.license_plate}`}><Pencil size={16} /></button>
               </div>
             </div>
           </article>;

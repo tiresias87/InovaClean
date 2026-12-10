@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, Eraser, FileText, Gauge, Play, Plus, Printer, Save, Sparkles, Trash2 } from 'lucide-react';
 import { calculateQuote, saveQuote, updateQuote } from '../api/quotes';
 import { get } from '../api/resources';
@@ -123,8 +123,10 @@ function inputFromSaved(data: Record<string, unknown>): QuoteInput {
   return next as QuoteInput;
 }
 
-export default function QuoteCalculatorPage({ quoteId }: { quoteId?: number }) {
+export default function QuoteCalculatorPage({ quoteId, justSaved = false }: { quoteId?: number; justSaved?: boolean }) {
   const { navigate } = useNav();
+  const mounted = useRef(true);
+  useEffect(() => () => { mounted.current = false; }, []);
   const [editing, setEditing] = useState<Quote | null>(null);
   const [saved, setSaved] = useState<Quote | null>(null);
   const [saving, setSaving] = useState(false);
@@ -146,12 +148,14 @@ export default function QuoteCalculatorPage({ quoteId }: { quoteId?: number }) {
     get<Quote>(`/quotes/${quoteId}`).then((quote) => {
       const loaded = inputFromSaved(quote.input_data);
       setEditing(quote);
+      if (justSaved) setSaved(quote);
       setInput(loaded);
       setTitle(quote.title);
       setClientId(String(quote.client_id));
-      setJobType(quote.service_type && quote.service_type !== 'custom' ? quote.service_type : '');
+      setJobType(quote.service_type || '');
+      // Lista "Lucrarea include" se reface exact cum a fost salvata (si cand a fost goala).
       const chosen = new Set(loaded.incluziuni);
-      if (chosen.size) setInclusions((current) => Object.fromEntries(Object.keys(current).map((key) => [key, chosen.has(key)])) as Record<InclusionKey, boolean>);
+      setInclusions((current) => Object.fromEntries(Object.keys(current).map((key) => [key, chosen.has(key)])) as Record<InclusionKey, boolean>);
     }).catch((error) => log(`Oferta nu a putut fi deschisă: ${error instanceof Error ? error.message : ''}`));
   }, [quoteId]);
   useEffect(() => {
@@ -228,6 +232,7 @@ export default function QuoteCalculatorPage({ quoteId }: { quoteId?: number }) {
     if (!clientId) return alert('Alege clientul pentru ofertă.');
     if (preview.offer_without_vat <= 0) return alert('Prețul ofertei trebuie să fie mai mare decât 0.');
     const incluziuni = showInclusions ? inclusionOptions.filter(([key]) => inclusions[key]).map(([key]) => key) : [];
+    if (editing && ['trimisa', 'acceptata', 'respinsa'].includes(editing.status) && !confirm('Oferta a fost deja trimisă clientului. Dacă ai schimbat prețul sau lucrările, oferta revine la „Ciornă” și trebuie retrimisă. Salvezi?')) return;
     const body = { client_id: Number(clientId), title, service_type: jobType || 'custom', calculation: { ...toApiInput(input), incluziuni } };
     setSaving(true);
     try {
@@ -235,8 +240,9 @@ export default function QuoteCalculatorPage({ quoteId }: { quoteId?: number }) {
       setSaved(quote);
       setEditing(quote);
       log(`Oferta ${quote.number || ''} a fost salvată.`);
-      // Adresa paginii primeste numarul ofertei, fara sa reincarce calculatorul.
-      if (!quoteId) window.history.replaceState(null, '', `#/calculator/${quote.id}`);
+      // O oferta noua primeste propria adresa; calculatorul se redeschide pe ea, ca "Calcul nou"
+      // sa porneasca apoi de la zero si sa nu scrie peste oferta salvata.
+      if (!quoteId && mounted.current) navigate({ page: 'calculator', id: quote.id, sub: 'salvat' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'eroare necunoscută';
       log(`Oferta NU a fost salvată: ${message}`);
@@ -251,7 +257,8 @@ export default function QuoteCalculatorPage({ quoteId }: { quoteId?: number }) {
   // Ca in consola originala: lista "Ce include lucrarea" apare la lucrarile complexe.
   const showInclusions = ['constructor', 'casa', 'retail', 'contract', 'custom'].includes(jobType);
   const hasLines = input.lucrari.length > 0;
-  const priceAdjustment = Math.round((preview.offer_without_vat - preview.lines_total) * 100) / 100;
+  // Ajustarea apare doar cand pretul a fost pus de mana; rotunjirea la leu intreg nu e un discount.
+  const priceAdjustment = input.manual_offer_override ? Math.round((preview.offer_without_vat - preview.lines_total) * 100) / 100 : 0;
   const clientName = clients.find((client) => String(client.id) === clientId)?.company_name;
   const today = new Date().toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
 

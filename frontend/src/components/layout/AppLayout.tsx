@@ -12,7 +12,7 @@ const nav = [
   { id: 'orders', label: 'Comenzi', icon: Package, roles: ['admin', 'manager', 'agent'] },
   { id: 'services', label: 'Calendar lucrări', icon: CalendarDays, roles: ['admin', 'manager', 'team_lead', 'employee'] },
   { id: 'fleet', label: 'Flotă', icon: Car, roles: ['admin'] },
-  { id: 'users', label: 'Utilizatori', icon: Users, roles: ['admin', 'manager'] },
+  { id: 'users', label: 'Utilizatori', icon: Users, roles: ['admin'] },
   { id: 'settings', label: 'Setări', icon: Settings, roles: ['admin'] },
 ];
 

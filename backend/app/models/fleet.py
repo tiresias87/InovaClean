@@ -24,6 +24,8 @@ class Vehicle(TimestampMixin, Base):
     service_expiry_date: Mapped[date | None] = mapped_column(Date)
     notes: Mapped[str | None] = mapped_column(Text)
     photo_url: Mapped[str | None] = mapped_column(Text)
+    # Miniatura (aprox. 240 px) a pozei incarcate, folosita in lista flotei.
+    photo_thumb: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Enum("activ", "in_service", "inactiv", name="vehicle_status"), default="activ")
 
     reminders = relationship("VehicleReminder", back_populates="vehicle", cascade="all, delete-orphan")

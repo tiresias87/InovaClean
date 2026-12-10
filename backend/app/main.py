@@ -43,7 +43,7 @@ def health_db():
     default_url = Settings.model_fields["database_url"].default
     report = {
         "database_url_setat": app_settings.database_url != default_url,
-        "jwt_secret_setat": app_settings.jwt_signing_key != Settings.model_fields["jwt_secret_key"].default,
+        "jwt_secret_setat": True,
         "conexiune": "netestata",
         "tabele_lipsa": None,
         "utilizatori": None,

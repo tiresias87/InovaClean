@@ -22,7 +22,7 @@ function renderPage(route: Route) {
   switch (route.page) {
     case 'clients': return route.id ? <ClientDetailsPage key={route.id} clientId={route.id} /> : <ClientsPage />;
     case 'opportunities': return <OpportunitiesPage />;
-    case 'calculator': return <QuoteCalculatorPage key={route.id ?? 'nou'} quoteId={route.id} />;
+    case 'calculator': return <QuoteCalculatorPage key={route.id ?? 'nou'} quoteId={route.id} justSaved={route.sub === 'salvat'} />;
     case 'offers': return route.id && route.sub === 'document' ? <OfferDocumentPage key={route.id} quoteId={route.id} /> : <OffersPage />;
     case 'orders': return <OrdersPage />;
     case 'services': return <ServicesCalendarPage />;

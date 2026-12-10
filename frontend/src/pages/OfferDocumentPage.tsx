@@ -15,6 +15,8 @@ const qty = (value: number) => new Intl.NumberFormat('ro-RO', { maximumFractionD
 
 // Generatorul de PDF se incarca doar cand e nevoie (de pe cdnjs), ca aplicatia sa ramana usoara.
 const PDF_LIBRARY = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+// Amprenta exacta a fisierului: browserul refuza o versiune modificata a bibliotecii.
+const PDF_LIBRARY_SRI = 'sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc';
 type Html2Pdf = () => { set: (options: object) => { from: (element: HTMLElement) => { save: () => Promise<void> } } };
 
 function loadPdfLibrary(): Promise<Html2Pdf> {
@@ -23,6 +25,9 @@ function loadPdfLibrary(): Promise<Html2Pdf> {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = PDF_LIBRARY;
+    script.integrity = PDF_LIBRARY_SRI;
+    script.crossOrigin = 'anonymous';
+    script.referrerPolicy = 'no-referrer';
     script.onload = () => {
       const loaded = (window as unknown as { html2pdf?: Html2Pdf }).html2pdf;
       if (loaded) resolve(loaded); else reject(new Error('Generatorul de PDF nu s-a încărcat.'));
@@ -71,10 +76,17 @@ export default function OfferDocumentPage({ quoteId }: { quoteId: number }) {
   const vatPayer = data.platitor_tva !== false;
   const vatRate = Number(data.tva_percent ?? 21);
   const linesSum = lines.reduce((sum, line) => sum + Number(line.cantitate) * Number(line.pret_unitar), 0);
-  const adjustment = lines.length ? Math.round((offer - linesSum) * 100) / 100 : 0;
+  // Doar un pret pus de mana apare ca ajustare / discount; rotunjirea la leu intreg nu.
+  const adjustment = lines.length && data.manual_offer_override === true ? Math.round((offer - linesSum) * 100) / 100 : 0;
   const jobLabel = jobTypes.find(([key]) => key === quote.service_type)?.[1];
   const inclusions = Array.isArray(data.incluziuni) ? inclusionOptions.filter(([key]) => (data.incluziuni as string[]).includes(key)).map(([, label]) => label) : [];
   const primary = client?.locations?.find((location) => location.is_primary) || client?.locations?.[0];
+
+  // Data din conditii urmeaza data de valabilitate aleasa, ca documentul sa nu aiba doua date diferite.
+  function changeValidUntil(value: string) {
+    setValidUntil(value);
+    if (value) setTerms((current) => current.replace(/(Oferta este valabilă până la )[^\n]*/, `$1${dateRo(value)}.`));
+  }
 
   async function saveTexts() {
     try {
@@ -173,7 +185,7 @@ export default function OfferDocumentPage({ quoteId }: { quoteId: number }) {
           <div className="sm:text-right">
             <div className="text-xs font-bold uppercase tracking-[0.1em] text-muted">Valabilă până la</div>
             <div className="mt-1 text-lg font-extrabold">{dateRo(validUntil || quote.valid_until)}</div>
-            <label className="no-print mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#4A5B54]">Schimbă data<input className="input w-auto" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></label>
+            <label className="no-print mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#4A5B54]">Schimbă data<input className="input w-auto" type="date" value={validUntil} onChange={(e) => changeValidUntil(e.target.value)} /></label>
           </div>
         </section>
 

@@ -7,7 +7,7 @@ import { resizeImage, vehicleGallery } from '../utils/fleet';
 type Form = {
   name: string; brand: string; model: string; license_plate: string; year: string; current_km: string;
   itp_expiry_date: string; insurance_expiry_date: string; rovinieta_expiry_date: string; service_expiry_date: string;
-  notes: string; photo_url: string; status: string;
+  notes: string; photo_url: string; photo_thumb: string; status: string;
 };
 
 const fromVehicle = (v?: Vehicle | null): Form => ({
@@ -15,7 +15,7 @@ const fromVehicle = (v?: Vehicle | null): Form => ({
   year: v?.year ? String(v.year) : '', current_km: v ? String(v.current_km ?? 0) : '',
   itp_expiry_date: v?.itp_expiry_date ?? '', insurance_expiry_date: v?.insurance_expiry_date ?? '',
   rovinieta_expiry_date: v?.rovinieta_expiry_date ?? '', service_expiry_date: v?.service_expiry_date ?? '',
-  notes: v?.notes ?? '', photo_url: v?.photo_url ?? vehicleGallery[0].src, status: v?.status ?? 'activ',
+  notes: v?.notes ?? '', photo_url: v?.photo_url ?? vehicleGallery[0].src, photo_thumb: v?.photo_thumb ?? '', status: v?.status ?? 'activ',
 });
 
 export default function VehicleForm({ vehicle, onClose, onSaved }: { vehicle?: Vehicle | null; onClose: () => void; onSaved: (vehicle: Vehicle) => void }) {
@@ -28,7 +28,7 @@ export default function VehicleForm({ vehicle, onClose, onSaved }: { vehicle?: V
 
   async function choosePhoto(file?: File) {
     if (!file) return;
-    try { set({ photo_url: await resizeImage(file) }); }
+    try { set({ photo_url: await resizeImage(file), photo_thumb: await resizeImage(file, 240) }); }
     catch (err) { setError(err instanceof Error ? err.message : 'Poza nu a putut fi încărcată.'); }
   }
 
@@ -42,7 +42,7 @@ export default function VehicleForm({ vehicle, onClose, onSaved }: { vehicle?: V
       year: form.year ? Number(form.year) : null, current_km: Number(form.current_km) || 0,
       itp_expiry_date: form.itp_expiry_date || null, insurance_expiry_date: form.insurance_expiry_date || null,
       rovinieta_expiry_date: form.rovinieta_expiry_date || null, service_expiry_date: form.service_expiry_date || null,
-      notes: form.notes.trim() || null, photo_url: form.photo_url || null, status: form.status,
+      notes: form.notes.trim() || null, photo_url: form.photo_url || null, photo_thumb: isUpload ? form.photo_thumb || null : null, status: form.status,
     };
     try {
       const saved = vehicle ? await update<Vehicle>(`/fleet/vehicles/${vehicle.id}`, body) : await create<Vehicle>('/fleet/vehicles', body);

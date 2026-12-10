@@ -50,7 +50,17 @@ def plate_taken(db: Session, plate: str, vehicle_id: int | None = None) -> bool:
 
 @router.get("/vehicles", response_model=list[VehicleRead])
 def list_vehicles(db: Session = Depends(get_db), _: User = Depends(require_roles("admin"))):
-    return db.query(Vehicle).options(selectinload(Vehicle.reminders)).order_by(Vehicle.name).all()
+    # Lista trimite doar miniatura pozelor incarcate; poza mare vine pe fisa masinii.
+    # Altfel, cateva poze ar depasi limita de raspuns a serverului si pagina Flota n-ar mai merge.
+    vehicles = db.query(Vehicle).options(selectinload(Vehicle.reminders)).order_by(Vehicle.name).all()
+    items = []
+    for vehicle in vehicles:
+        item = VehicleRead.model_validate(vehicle, from_attributes=True)
+        if item.photo_url and item.photo_url.startswith("data:"):
+            item.photo_url = item.photo_thumb
+        item.photo_thumb = None
+        items.append(item)
+    return items
 
 
 @router.get("/vehicles/{vehicle_id}", response_model=VehicleRead)

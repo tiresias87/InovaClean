@@ -130,6 +130,7 @@ export interface Vehicle {
   service_expiry_date?: string | null;
   notes?: string | null;
   photo_url?: string | null;
+  photo_thumb?: string | null;
   status: string;
   reminders: VehicleReminder[];
 }

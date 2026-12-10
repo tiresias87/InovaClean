@@ -18,7 +18,7 @@ export default function UsersPage() {
       <form onSubmit={submit} className="card grid content-start gap-2 p-4">
         <label className="text-sm font-semibold text-[#4A5B54]">Nume complet<input className="input mt-1.5" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></label>
         <label className="text-sm font-semibold text-[#4A5B54]">E-mail<input className="input mt-1.5" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-        <label className="text-sm font-semibold text-[#4A5B54]">Parolă temporară<input className="input mt-1.5" type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
+        <label className="text-sm font-semibold text-[#4A5B54]">Parolă temporară (minim 10 caractere)<input className="input mt-1.5" type="password" autoComplete="new-password" minLength={10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
         <label className="text-sm font-semibold text-[#4A5B54]">Rol<select className="input mt-1.5" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{roles.map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}</select></label>
         <button className="btn-primary">Creează utilizatorul</button>
       </form>

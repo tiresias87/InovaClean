@@ -41,6 +41,7 @@ const fieldNames: Record<string, string> = {
   billing_address: 'Adresă de facturare', full_name: 'Nume complet', password: 'Parolă', role: 'Rol', name: 'Denumire',
   license_plate: 'Nr. de înmatriculare', brand: 'Marcă', model: 'Model', current_km: 'Kilometraj', itp_expiry_date: 'ITP expiră pe',
   title: 'Titlu', client_id: 'Client', estimated_value: 'Valoare estimată',
+  photo_url: 'Poza mașinii', photo_thumb: 'Poza mașinii',
 };
 
 function errorMessage(detail: unknown, status: number): string {

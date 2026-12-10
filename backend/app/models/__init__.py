@@ -1,4 +1,5 @@
 from app.models.activity import ActivityLog
+from app.models.app_secret import AppSecret
 from app.models.client import Client, ClientLocation
 from app.models.fleet import Vehicle, VehicleReminder
 from app.models.opportunity import Opportunity
@@ -11,6 +12,7 @@ from app.models.user import User
 
 __all__ = [
     "ActivityLog",
+    "AppSecret",
     "Client",
     "ClientLocation",
     "Opportunity",

@@ -49,6 +49,8 @@ export function nextReminder(vehicle: Vehicle) {
 
 /** Micșorează poza aleasă de pe telefon (max 900 px), ca să încapă ușor în baza de date. */
 export function resizeImage(file: File, maxSize = 900): Promise<string> {
+  // Poza mare are max. 900 px; miniatura pentru lista flotei se cere cu maxSize = 240.
+  const quality = maxSize <= 300 ? 0.7 : 0.8;
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Poza nu a putut fi citită.'));
@@ -63,8 +65,8 @@ export function resizeImage(file: File, maxSize = 900): Promise<string> {
         const context = canvas.getContext('2d');
         if (!context) return reject(new Error('Poza nu a putut fi procesată.'));
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const webp = canvas.toDataURL('image/webp', 0.82);
-        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.82));
+        const webp = canvas.toDataURL('image/webp', quality);
+        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality));
       };
       image.src = String(reader.result);
     };

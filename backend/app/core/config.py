@@ -1,4 +1,3 @@
-import hashlib
 from functools import lru_cache
 
 from pydantic import field_validator
@@ -25,17 +24,9 @@ class Settings(BaseSettings):
         return value
 
     @property
-    def jwt_signing_key(self) -> str:
-        """Cheia pentru tokenurile de logare.
-
-        Daca JWT_SECRET_KEY nu e setat (ex. pe Vercel), o derivam din DATABASE_URL, care contine
-        parola bazei de date si e deja secreta. Astfel nu ramane niciodata cheia publica implicita.
-        """
-        default_secret = type(self).model_fields["jwt_secret_key"].default
-        default_url = type(self).model_fields["database_url"].default
-        if self.jwt_secret_key != default_secret or self.database_url == default_url:
-            return self.jwt_secret_key
-        return hashlib.sha256(f"inovaclean-jwt|{self.database_url}".encode()).hexdigest()
+    def has_custom_jwt_secret(self) -> bool:
+        """Adevarat daca JWT_SECRET_KEY a fost setat explicit; altfel aplicatia isi genereaza singura cheia."""
+        return self.jwt_secret_key != type(self).model_fields["jwt_secret_key"].default
 
     @property
     def cors_origins(self) -> list[str]:

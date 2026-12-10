@@ -109,9 +109,17 @@ def update_quote(quote_id: int, payload: QuoteUpdate, db: Session = Depends(get_
         ensure_client(db, data["client_id"])
     for key, value in data.items():
         setattr(quote, key, value)
+    reopened = False
     if payload.calculation is not None:
+        changed = payload.calculation.model_dump(mode="json") != quote.input_data
         apply_calculation(quote, payload.calculation)
-    log_activity(db, user, "updated", "quote", quote.id, f"Ofertă modificată: {quote.title}")
+        # O oferta deja trimisa sau acceptata, careia i se schimba pretul sau lucrarile,
+        # revine la ciorna: clientul a vazut alt pret si trebuie sa primeasca oferta noua.
+        if changed and quote.status in ("trimisa", "acceptata", "respinsa"):
+            quote.status = "ciorna"
+            reopened = True
+    detail = " (revine la ciornă, calculul s-a schimbat)" if reopened else ""
+    log_activity(db, user, "updated", "quote", quote.id, f"Ofertă modificată: {quote.title}{detail}")
     db.commit()
     db.refresh(quote)
     return quote
