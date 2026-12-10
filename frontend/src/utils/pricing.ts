@@ -76,7 +76,8 @@ export const demoQuoteInput: QuoteInput = {
 export const jobTypes = [
   ['', 'Alege tipul lucrării'],
   ['geamuri', 'Spălare geamuri / vitrine'],
-  ['constructor', 'Curățenie după constructor / pardoseli'],
+  ['constructor', 'Curățenie după constructor'],
+  ['pardoseli', 'Curățare / spălare pardoseli'],
   ['casa', 'Curățenie generală casă'],
   ['solar', 'Panouri solare'],
   ['fatade', 'Fațade / soft wash / exterior'],
@@ -88,7 +89,8 @@ export const jobTypes = [
 
 export const jobHints: Record<string, string> = {
   geamuri: 'Preț de piață: aproximativ 10 lei/mp. Pentru 2 lucrări pe zi folosește ocupare 50%.',
-  constructor: 'Preț de piață: 4 lei/mp pentru pardoseli. Ajustează după gradul de murdărie.',
+  constructor: 'Prețul pe mp depinde de gradul de murdărie (praf, resturi de var, vopsea, adeziv) și de debarasarea resturilor. Completează lucrările pe rânduri: pardoseli, geamuri, tâmplărie, grupuri sanitare.',
+  pardoseli: 'Preț de piață: 4 lei/mp. Ajustează după tipul pardoselii și gradul de murdărie.',
   casa: 'Preț de piață pentru casă: aproximativ 3.500 lei.',
   solar: 'Preț de piață: aproximativ 500 lei/casă.',
   fatade: 'Preț minim urmărit: 3.000 lei/lucrare.',

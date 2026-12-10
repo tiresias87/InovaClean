@@ -248,7 +248,8 @@ export default function QuoteCalculatorPage({ quoteId }: { quoteId?: number }) {
 
   const totalBreakdown = costRows.reduce((sum, row) => sum + (row.key === 'transport_extra' ? result.transport_cost + result.extra_cost : Number(result[row.key])), 0);
   const selectedJob = jobType && jobType !== 'custom' ? jobTypes.find(([key]) => key === jobType)?.[1] || 'Lucrare personalizata' : 'Lucrare personalizata';
-  const showInclusions = jobType === 'retail';
+  // Ca in consola originala: lista "Ce include lucrarea" apare la lucrarile complexe.
+  const showInclusions = ['constructor', 'casa', 'retail', 'contract', 'custom'].includes(jobType);
   const hasLines = input.lucrari.length > 0;
   const priceAdjustment = Math.round((preview.offer_without_vat - preview.lines_total) * 100) / 100;
   const clientName = clients.find((client) => String(client.id) === clientId)?.company_name;
