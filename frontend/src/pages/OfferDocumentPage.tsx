@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Pencil, Printer, Send } from 'lucide-react';
+import { ArrowLeft, Download, Pencil, Printer, Send } from 'lucide-react';
 import { setQuoteStatus, updateQuote } from '../api/quotes';
 import { get } from '../api/resources';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -12,6 +12,25 @@ type Line = { nume: string; cantitate: number; unitate: string; pret_unitar: num
 
 const lei = (value: number) => new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
 const qty = (value: number) => new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 }).format(value || 0);
+
+// Generatorul de PDF se incarca doar cand e nevoie (de pe cdnjs), ca aplicatia sa ramana usoara.
+const PDF_LIBRARY = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+type Html2Pdf = () => { set: (options: object) => { from: (element: HTMLElement) => { save: () => Promise<void> } } };
+
+function loadPdfLibrary(): Promise<Html2Pdf> {
+  const existing = (window as unknown as { html2pdf?: Html2Pdf }).html2pdf;
+  if (existing) return Promise.resolve(existing);
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = PDF_LIBRARY;
+    script.onload = () => {
+      const loaded = (window as unknown as { html2pdf?: Html2Pdf }).html2pdf;
+      if (loaded) resolve(loaded); else reject(new Error('Generatorul de PDF nu s-a încărcat.'));
+    };
+    script.onerror = () => reject(new Error('Generatorul de PDF nu s-a putut descărca. Verifică internetul sau folosește „Tipărește”.'));
+    document.head.appendChild(script);
+  });
+}
 
 function defaultTerms(validUntil?: string | null) {
   return [
@@ -29,6 +48,7 @@ export default function OfferDocumentPage({ quoteId }: { quoteId: number }) {
   const [validUntil, setValidUntil] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [making, setMaking] = useState(false);
 
   useEffect(() => {
     get<Quote>(`/quotes/${quoteId}`).then((q) => {
@@ -66,6 +86,44 @@ export default function OfferDocumentPage({ quoteId }: { quoteId: number }) {
     }
   }
 
+  async function downloadPdf() {
+    const source = document.querySelector<HTMLElement>('.offer-doc');
+    if (!source) return;
+    setMaking(true);
+    setNote('');
+    try {
+      const html2pdf = await loadPdfLibrary();
+      // Copie curata a documentului: fara butoane si campuri de editare, cu textul conditiilor.
+      const copy = source.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('.no-print').forEach((element) => element.remove());
+      copy.querySelectorAll<HTMLElement>('.print-only').forEach((element) => { element.style.display = 'block'; });
+      copy.style.border = '0';
+      copy.style.maxWidth = '760px';
+      copy.style.padding = '0';
+      const holder = document.createElement('div');
+      holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:760px;background:#fff';
+      holder.appendChild(copy);
+      document.body.appendChild(holder);
+      try {
+        await html2pdf().set({
+          margin: [12, 12, 14, 12],
+          filename: `Oferta ${quote!.number || quote!.id}.pdf`,
+          image: { type: 'jpeg', quality: 0.95 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] },
+        }).from(copy).save();
+      } finally {
+        holder.remove();
+      }
+      setNote(`PDF-ul „Oferta ${quote!.number}” a fost descărcat.`);
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : 'PDF-ul nu a putut fi generat.');
+    } finally {
+      setMaking(false);
+    }
+  }
+
   async function markSent() {
     try {
       setQuote(await setQuoteStatus(quote!.id, 'trimisa'));
@@ -82,7 +140,8 @@ export default function OfferDocumentPage({ quoteId }: { quoteId: number }) {
         <div className="flex flex-wrap gap-2">
           {quote.status !== 'programata' && <button className="btn-ghost" onClick={() => navigate({ page: 'calculator', id: quote.id })}><Pencil size={16} /> Modifică calculul</button>}
           {quote.status === 'ciorna' && <button className="btn-ghost" onClick={markSent}><Send size={16} /> Marchează trimisă</button>}
-          <button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Tipărește / salvează PDF</button>
+          <button className="btn-ghost" onClick={() => window.print()}><Printer size={16} /> Tipărește</button>
+          <button className="btn-primary" onClick={downloadPdf} disabled={making}><Download size={16} /> {making ? 'Se generează PDF...' : 'Descarcă PDF'}</button>
         </div>
       </div>
       {note && <div className="no-print rounded-xl bg-mint p-3 text-sm font-semibold text-[#0B5F43]">{note}</div>}
