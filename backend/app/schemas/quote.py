@@ -1,12 +1,36 @@
-from datetime import datetime
-from decimal import Decimal
+from datetime import date, datetime
+from decimal import Decimal, ROUND_HALF_UP
 
-from pydantic import BaseModel, Field, model_validator
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class QuoteLineItem(BaseModel):
+    nume: str = Field(min_length=1, max_length=160)
+    cantitate: Decimal = Field(ge=0)
+    unitate: str = Field(default="mp", max_length=20)
+    pret_unitar: Decimal = Field(ge=0)
+
+
+def whole_lei(value: Decimal) -> Decimal:
+    return Decimal(value).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+
+
+def benchmark_total(cantitate: Decimal, pret: Decimal, lucrari: list[QuoteLineItem]) -> Decimal:
+    if lucrari:
+        return sum((item.cantitate * item.pret_unitar for item in lucrari), Decimal("0"))
+    return cantitate * pret
 
 
 class QuoteCalculationInput(BaseModel):
-    cantitate: Decimal = Field(ge=0)
-    pret_benchmark_per_unitate: Decimal = Field(ge=0)
+    # Valorile implicite trec si ele prin validare, ca toate sumele sa fie Decimal (nu int/float).
+    model_config = ConfigDict(validate_default=True)
+
+    cantitate: Decimal = Field(default=0, ge=0)
+    pret_benchmark_per_unitate: Decimal = Field(default=0, ge=0)
+    lucrari: list[QuoteLineItem] = Field(default_factory=list)
+    incluziuni: list[str] = Field(default_factory=list)
     oferta_fara_tva: Decimal | None = Field(default=None, ge=0)
     manual_offer_override: bool = False
     zile_calendaristice: Decimal = Field(default=1, ge=0)
@@ -27,26 +51,26 @@ class QuoteCalculationInput(BaseModel):
     chirie_excenter: Decimal = Field(default=0, ge=0)
     alte_fixe: Decimal = Field(default=0, ge=0)
     platitor_tva: bool = True
-    tva_percent: Decimal = Field(default=19, ge=0)
-    zile_facturabile_luna: Decimal = Field(default=22, gt=0)
+    tva_percent: Decimal = Field(default=21, ge=0)
+    zile_facturabile_luna: Decimal = Field(default=20, gt=0)
     valoare_echipamente: Decimal = Field(default=0, ge=0)
     ani_amortizare: Decimal = Field(default=3, gt=0)
-    zile_utilizare_an: Decimal = Field(default=220, gt=0)
+    zile_utilizare_an: Decimal = Field(default=240, gt=0)
     rezerva_neprevazute_percent: Decimal = Field(default=12, ge=0)
     revizite_timp_mort_percent: Decimal = Field(default=5, ge=0)
     admin_comisioane_percent: Decimal = Field(default=3, ge=0)
-    risc_incasare_percent: Decimal = Field(default=1, ge=0)
-    regim_fiscal: str = "micro"
+    risc_incasare_percent: Decimal = Field(default=2, ge=0)
+    regim_fiscal: Literal["none", "micro", "profit"] = "profit"
     cota_micro_percent: Decimal = Field(default=1, ge=0)
     cota_profit_percent: Decimal = Field(default=16, ge=0)
-    marja_dorita_percent: Decimal = Field(default=20, ge=0)
+    marja_dorita_percent: Decimal = Field(default=25, ge=0)
     aplica_dividende: bool = True
-    cota_dividende_percent: Decimal = Field(default=8, ge=0)
+    cota_dividende_percent: Decimal = Field(default=16, ge=0)
 
     @model_validator(mode="after")
     def offer_must_be_positive(self):
-        benchmark = self.cantitate * self.pret_benchmark_per_unitate
-        offer = self.oferta_fara_tva if self.manual_offer_override and self.oferta_fara_tva is not None else round(benchmark)
+        benchmark = benchmark_total(self.cantitate, self.pret_benchmark_per_unitate, self.lucrari)
+        offer = self.oferta_fara_tva if self.manual_offer_override and self.oferta_fara_tva is not None else whole_lei(benchmark)
         if offer <= 0:
             raise ValueError("Pretul ofertei trebuie sa fie mai mare decat 0.")
         return self
@@ -54,6 +78,7 @@ class QuoteCalculationInput(BaseModel):
 
 class QuoteCalculationResult(BaseModel):
     benchmark_total: Decimal
+    lines_total: Decimal = Decimal("0")
     offer_without_vat: Decimal
     equivalent_days: Decimal
     labor_cost: Decimal
@@ -92,6 +117,38 @@ class QuoteCreate(BaseModel):
     title: str
     service_type: str | None = None
     calculation: QuoteCalculationInput
+    valid_until: date | None = None
+    notes: str | None = None
+
+
+QuoteStatus = Literal["ciorna", "trimisa", "acceptata", "respinsa", "programata"]
+
+
+class QuoteUpdate(BaseModel):
+    client_id: int | None = None
+    location_id: int | None = None
+    title: str | None = None
+    service_type: str | None = None
+    calculation: QuoteCalculationInput | None = None
+    valid_until: date | None = None
+    notes: str | None = None
+
+
+class QuoteStatusUpdate(BaseModel):
+    status: QuoteStatus
+
+
+class QuoteExecute(BaseModel):
+    scheduled_start: datetime
+    scheduled_end: datetime
+    location_id: int | None = None
+    instructions: str | None = None
+
+    @model_validator(mode="after")
+    def end_after_start(self):
+        if self.scheduled_end <= self.scheduled_start:
+            raise ValueError("Ora de final trebuie să fie după ora de început.")
+        return self
 
 
 class QuoteRead(BaseModel):
@@ -113,6 +170,12 @@ class QuoteRead(BaseModel):
     net_profit: Decimal
     real_net_margin: Decimal
     margin_status: str
+    status: str = "ciorna"
+    number: str | None = None
+    valid_until: date | None = None
+    notes: str | None = None
+    service_job_id: int | None = None
+    client_name: str | None = None
     input_data: dict
     result_data: dict
     created_at: datetime

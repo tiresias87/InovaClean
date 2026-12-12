@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +13,20 @@ class Settings(BaseSettings):
     backend_cors_origins: str = "http://localhost:5173,http://localhost:3000"
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg2_driver(cls, value: str) -> str:
+        # Neon/Vercel dau adrese "postgres://" sau "postgresql://"; SQLAlchemy are nevoie de driverul explicit.
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg2://" + value[len(prefix):]
+        return value
+
+    @property
+    def has_custom_jwt_secret(self) -> bool:
+        """Adevarat daca JWT_SECRET_KEY a fost setat explicit; altfel aplicatia isi genereaza singura cheia."""
+        return self.jwt_secret_key != type(self).model_fields["jwt_secret_key"].default
 
     @property
     def cors_origins(self) -> list[str]:

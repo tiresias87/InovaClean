@@ -1,10 +1,25 @@
 import type { QuoteResult } from '../types';
 
+export type QuoteLine = {
+  nume: string;
+  cantitate: number;
+  unitate: string;
+  pret_unitar: number;
+};
+
 export type QuoteInput = typeof defaultQuoteInput;
+
+export const emptyLine = (): QuoteLine => ({ nume: '', cantitate: 0, unitate: 'mp', pret_unitar: 0 });
+
+export const lineTotal = (line: QuoteLine) => line.cantitate * line.pret_unitar;
+
+export const linesTotal = (lines: QuoteLine[]) => lines.reduce((sum, line) => sum + lineTotal(line), 0);
 
 export const defaultQuoteInput = {
   cantitate: 0,
   pret_benchmark_per_unitate: 0,
+  lucrari: [] as QuoteLine[],
+  incluziuni: [] as string[],
   oferta_fara_tva: 0,
   manual_offer_override: false,
   zile_calendaristice: 0,
@@ -59,26 +74,28 @@ export const demoQuoteInput: QuoteInput = {
 };
 
 export const jobTypes = [
-  ['', 'Selecteaza'],
-  ['geamuri', 'Spalare geamuri / vitrine'],
-  ['constructor', 'Curatenie dupa constructor / pardoseli'],
-  ['casa', 'Curatenie generala casa'],
+  ['', 'Alege tipul lucrării'],
+  ['geamuri', 'Spălare geamuri / vitrine'],
+  ['constructor', 'Curățenie după constructor'],
+  ['pardoseli', 'Curățare / spălare pardoseli'],
+  ['casa', 'Curățenie generală casă'],
   ['solar', 'Panouri solare'],
-  ['fatade', 'Fatade / soft wash / exterior'],
-  ['pavaje', 'Spalare pavaje'],
-  ['retail', 'Retail / magazin - curatenie generala'],
-  ['contract', 'Contract lunar spatiu comercial'],
-  ['custom', 'Custom / lucrare speciala'],
+  ['fatade', 'Fațade / soft wash / exterior'],
+  ['pavaje', 'Spălare pavaje'],
+  ['retail', 'Retail / magazin – curățenie generală'],
+  ['contract', 'Contract lunar spațiu comercial'],
+  ['custom', 'Lucrare specială (personalizată)'],
 ] as const;
 
 export const jobHints: Record<string, string> = {
-  geamuri: 'Benchmark: aproximativ 10 lei/mp. Pentru 2 lucrari/zi foloseste ocupare 50%.',
-  constructor: 'Benchmark: 4 lei/mp pentru pardoseli. Ajusteaza dupa gradul de murdarie.',
-  casa: 'Benchmark casa: aproximativ 3.500 lei.',
-  solar: 'Benchmark: aproximativ 500 lei/casa.',
-  fatade: 'Benchmark minim urmarit: 3.000 lei/lucrare.',
-  pavaje: 'Benchmark: minim 8 lei/mp si minim 100 mp.',
-  retail: 'Benchmark discutat: 2.850 lei + TVA pe magazin.',
+  geamuri: 'Preț de piață: aproximativ 10 lei/mp. Pentru 2 lucrări pe zi folosește ocupare 50%.',
+  constructor: 'Prețul pe mp depinde de gradul de murdărie (praf, resturi de var, vopsea, adeziv) și de debarasarea resturilor. Completează lucrările pe rânduri: pardoseli, geamuri, tâmplărie, grupuri sanitare.',
+  pardoseli: 'Preț de piață: 4 lei/mp. Ajustează după tipul pardoselii și gradul de murdărie.',
+  casa: 'Preț de piață pentru casă: aproximativ 3.500 lei.',
+  solar: 'Preț de piață: aproximativ 500 lei/casă.',
+  fatade: 'Preț minim urmărit: 3.000 lei/lucrare.',
+  pavaje: 'Preț de piață: minimum 8 lei/mp și minimum 100 mp.',
+  retail: 'Preț discutat: 2.850 lei + TVA pe magazin.',
 };
 
 export const inclusionOptions = [
@@ -86,7 +103,7 @@ export const inclusionOptions = [
   ['windows', 'Geamuri'],
   ['furniture', 'Mobilier'],
   ['sanitary', 'Grup sanitar'],
-  ['kitchen', 'Bucatarie'],
+  ['kitchen', 'Bucătărie'],
   ['debris', 'Debarasare resturi'],
 ] as const;
 
@@ -120,18 +137,18 @@ export function buildScenarios(input: QuoteInput, result: QuoteResult) {
   const micro = rate(input.cota_micro_percent);
   const profit = rate(input.cota_profit_percent);
   const priceFor = (margin: number) => recommended(result.internal_cost, variableRate, input.regim_fiscal, micro, profit, margin);
-  const benchmark = Math.round(input.cantitate * input.pret_benchmark_per_unitate);
+  const benchmark = Math.round(result.benchmark_total);
   return [
-    { id: 'break_even', label: 'Break-even', price: result.break_even_price, margin: 0 },
+    { id: 'break_even', label: 'Prag de rentabilitate', price: result.break_even_price, margin: 0 },
     { id: 'minimum', label: 'Minim 20%', price: priceFor(.2), margin: .2 },
-    { id: 'target', label: 'Tinta', price: result.recommended_price, margin: rate(input.marja_dorita_percent) },
+    { id: 'target', label: 'Țintă', price: result.recommended_price, margin: rate(input.marja_dorita_percent) },
     { id: 'strong', label: 'Puternic 30%', price: priceFor(.3), margin: .3 },
-    { id: 'benchmark', label: 'Benchmark', price: benchmark, margin: marginAtPrice(input, result, benchmark) },
+    { id: 'benchmark', label: 'Preț de piață', price: benchmark, margin: marginAtPrice(input, result, benchmark) },
   ];
 }
 
 export type ConsoleCommand =
-  | { type: 'help' | 'demo' | 'reset' | 'recommended' | 'benchmark' | 'test' }
+  | { type: 'help' | 'demo' | 'reset' | 'recommended' | 'benchmark' | 'test' | 'add_line' }
   | { type: 'tax_regime'; value: 'micro' | 'profit' }
   | { type: 'set'; field: keyof QuoteInput; value: number }
   | { type: 'unknown'; raw: string };
@@ -146,6 +163,7 @@ export function parseConsoleCommand(raw: string): ConsoleCommand {
     recomandat: { type: 'recommended' },
     benchmark: { type: 'benchmark' },
     test: { type: 'test' },
+    lucrare: { type: 'add_line' },
     micro: { type: 'tax_regime', value: 'micro' },
     'impozit profit': { type: 'tax_regime', value: 'profit' },
   };
@@ -168,7 +186,8 @@ export function parseConsoleCommand(raw: string): ConsoleCommand {
 }
 
 export function calculatePreview(input: typeof defaultQuoteInput): QuoteResult {
-  const benchmark = input.cantitate * input.pret_benchmark_per_unitate;
+  const lines = input.lucrari.length ? linesTotal(input.lucrari) : 0;
+  const benchmark = input.lucrari.length ? lines : input.cantitate * input.pret_benchmark_per_unitate;
   const offer = input.manual_offer_override ? input.oferta_fara_tva : Math.round(benchmark);
   const equivalent = input.zile_calendaristice * input.ocupare_zi_percent / 100;
   const labor = input.nr_oameni * input.cost_om_pe_zi * equivalent * Math.max(input.coef_noapte, 1);
@@ -198,6 +217,7 @@ export function calculatePreview(input: typeof defaultQuoteInput): QuoteResult {
   const recommendedPrice = recommended(internal, variableRate, input.regim_fiscal, micro, profit, target);
   return {
     benchmark_total: money(benchmark),
+    lines_total: money(lines),
     offer_without_vat: money(offer),
     equivalent_days: money(equivalent),
     labor_cost: money(labor),
@@ -221,13 +241,20 @@ export function calculatePreview(input: typeof defaultQuoteInput): QuoteResult {
     operational_profit: money(operational),
     company_tax: money(tax),
     net_profit: money(net),
-    real_net_margin: money(margin),
+    real_net_margin: Math.round(margin * 10000) / 10000,
     vat_value: money(vat),
     total_client: money(offer + vat),
     cash_after_dividends: money(input.aplica_dividende && net > 0 ? net * (1 - rate(input.cota_dividende_percent)) : net),
     margin_status: margin >= target ? 'verde' : margin > 0 ? 'galben' : 'rosu',
     warnings: recommendedPrice <= 0 && internal > 0
-      ? ['Combinatia de taxe, costuri variabile si marja este imposibil de atins matematic.']
+      ? ['Combinația de taxe, costuri variabile și marjă este imposibil de atins matematic.']
       : [],
+  };
+}
+
+export function toApiInput(input: QuoteInput) {
+  return {
+    ...input,
+    lucrari: input.lucrari.map((line, index) => ({ ...line, nume: line.nume.trim() || `Lucrare ${index + 1}`, unitate: line.unitate.trim() || 'mp' })),
   };
 }

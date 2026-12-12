@@ -1,46 +1,57 @@
 import { useEffect, useState } from 'react';
-import type React from 'react';
 import AppLayout from './components/layout/AppLayout';
 import DashboardPage from './pages/DashboardPage';
 import ClientsPage from './pages/ClientsPage';
+import ClientDetailsPage from './pages/ClientDetailsPage';
 import OpportunitiesPage from './pages/OpportunitiesPage';
 import QuoteCalculatorPage from './pages/QuoteCalculatorPage';
+import OffersPage from './pages/OffersPage';
+import OfferDocumentPage from './pages/OfferDocumentPage';
 import OrdersPage from './pages/OrdersPage';
 import ServicesCalendarPage from './pages/ServicesCalendarPage';
 import FleetPage from './pages/FleetPage';
+import VehicleDetailPage from './pages/VehicleDetailPage';
 import UsersPage from './pages/UsersPage';
 import SettingsPage from './pages/SettingsPage';
 import LoginPage from './pages/LoginPage';
+import { NavProvider, type Route } from './nav';
 import { clearSession, loadUser } from './store/authStore';
 import type { User } from './types';
 
-const pages: Record<string, React.ReactElement> = {
-  dashboard: <DashboardPage />,
-  clients: <ClientsPage />,
-  opportunities: <OpportunitiesPage />,
-  calculator: <QuoteCalculatorPage />,
-  orders: <OrdersPage />,
-  services: <ServicesCalendarPage />,
-  fleet: <FleetPage />,
-  users: <UsersPage />,
-  settings: <SettingsPage />,
-};
+function renderPage(route: Route) {
+  switch (route.page) {
+    case 'clients': return route.id ? <ClientDetailsPage key={route.id} clientId={route.id} /> : <ClientsPage />;
+    case 'opportunities': return <OpportunitiesPage />;
+    case 'calculator': return <QuoteCalculatorPage key={route.id ?? 'nou'} quoteId={route.id} justSaved={route.sub === 'salvat'} />;
+    case 'offers': return route.id && route.sub === 'document' ? <OfferDocumentPage key={route.id} quoteId={route.id} /> : <OffersPage />;
+    case 'orders': return <OrdersPage />;
+    case 'services': return <ServicesCalendarPage />;
+    case 'fleet': return route.id ? <VehicleDetailPage key={route.id} vehicleId={route.id} /> : <FleetPage />;
+    case 'users': return <UsersPage />;
+    case 'settings': return <SettingsPage />;
+    default: return <DashboardPage />;
+  }
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => loadUser());
-  const [page, setPage] = useState(() => loadUser()?.role === 'employee' || loadUser()?.role === 'manager' ? 'services' : 'dashboard');
   useEffect(() => {
     const expireSession = () => setUser(null);
     window.addEventListener('inovaclean:session-expired', expireSession);
     return () => window.removeEventListener('inovaclean:session-expired', expireSession);
   }, []);
-  useEffect(() => {
-    if (user?.role === 'employee' || user?.role === 'manager') setPage('services');
-  }, [user?.role]);
   if (!user) return <LoginPage onLogin={setUser} />;
+  const startPage = user.role === 'employee' || user.role === 'manager' ? 'services' : 'dashboard';
   return (
-    <AppLayout user={user} page={page} setPage={setPage} onLogout={() => { clearSession(); setUser(null); }}>
-      {pages[page] || pages.dashboard}
-    </AppLayout>
+    <NavProvider>
+      {({ route, navigate }) => {
+        const current = route.page ? route : { page: startPage };
+        return (
+          <AppLayout user={user} page={current.page} setPage={(page) => navigate({ page })} onLogout={() => { clearSession(); setUser(null); window.location.hash = ''; }}>
+            {renderPage(current)}
+          </AppLayout>
+        );
+      }}
+    </NavProvider>
   );
 }
