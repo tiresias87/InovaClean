@@ -60,7 +60,7 @@ export default function ChangePasswordDialog({ onClose }: { onClose: () => void 
             <div className="mt-5 border-t border-line pt-4 text-sm">
               <div className="font-semibold">Ai pierdut un telefon sau ai intrat de pe alt calculator?</div>
               <button type="button" className="mt-1 text-cyanx underline" onClick={async () => {
-                if (!confirm('Te deconectezi de pe toate dispozitivele, inclusiv acesta. Continui?')) return;
+                if (!window.confirm('Te deconectezi de pe toate dispozitivele, inclusiv acesta. Continui?')) return;
                 try { await logoutAllDevices(); } catch { /* sesiunea se închide oricum mai jos */ }
                 clearSession();
                 window.location.hash = '';
