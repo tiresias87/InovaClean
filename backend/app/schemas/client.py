@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr
 
+from app.schemas.anaf import AnafCompanyData
+
 
 class ClientLocationBase(BaseModel):
     name: str
@@ -43,6 +45,7 @@ class ClientBase(BaseModel):
     email: EmailStr | None = None
     status: str = "activ"
     assigned_agent_id: int | None = None
+    anaf_data: AnafCompanyData | None = None
 
 
 class ClientCreate(ClientBase):
@@ -58,6 +61,7 @@ class ClientUpdate(BaseModel):
     email: EmailStr | None = None
     status: str | None = None
     assigned_agent_id: int | None = None
+    anaf_data: AnafCompanyData | None = None
 
 
 class ClientRead(ClientBase):
@@ -68,3 +72,8 @@ class ClientRead(ClientBase):
 
     model_config = {"from_attributes": True}
 
+
+
+class AnafLookupResult(BaseModel):
+    company: AnafCompanyData | None = None
+    existing_client: ClientRead | None = None
