@@ -57,7 +57,7 @@ export default function App() {
     return <ResetPasswordPage token={resetToken} onDone={() => { clearSession(); setUser(null); setResetToken(null); window.history.replaceState(null, '', window.location.pathname); }} />;
   }
   if (!user) return <LoginPage onLogin={setUser} />;
-  const startPage = user.role === 'employee' || user.role === 'manager' ? 'services' : 'dashboard';
+  const startPage = ['employee', 'manager', 'team_lead'].includes(user.role) ? 'services' : 'dashboard';
   return (
     <NavProvider>
       {({ route, navigate }) => {
