@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, FileText, Mail, MapPin, Pencil, Phone, Trash2 } from 'lucide-react';
 import { create, get, remove, update } from '../api/resources';
 import ClientForm from '../components/ClientForm';
+import AnafDetails from '../components/AnafDetails';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useNav } from '../nav';
 import type { Client } from '../types';
@@ -123,6 +124,8 @@ export default function ClientDetailsPage({ clientId }: { clientId: number }) {
               <Row label="Adresă de facturare" value={client.billing_address} />
             </dl>
           </section>
+
+          {client.anaf_data && <AnafDetails data={client.anaf_data} />}
 
           <section className="card grid gap-3 p-6">
             <h3 className="text-lg font-extrabold">Locații</h3>
