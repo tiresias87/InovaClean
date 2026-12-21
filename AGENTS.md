@@ -8,11 +8,11 @@ Moneda: RON. Fus orar: Europe/Bucharest.
 **Citește întâi `docs/INNOVA_CLEAN_PROJECT_HANDOVER.md`.** Conține istoricul, arhitectura, schema bazei de date,
 formulele de preț, problemele cunoscute (ID-uri S*, B*, A*, F*) și roadmap-ul.
 
-## Stadiul la 21.12.2026 – de făcut primul
-1. Ramura `claude/lucrari-manuale` (PR #1) conține toată munca din decembrie și NU este încă în `main`.
-   Producția (`main`) rulează codul inițial, fără remedierile de securitate. Unirea PR #1 se face doar cu acordul proprietarului.
+## Stadiul la 21.12.2026
+1. PR #1 a fost unit în `main` pe 21.12.2026. Producția (`inova-clean.vercel.app`) rulează versiunea curentă. Lucrează pe ramuri noi și deschide PR-uri către `main`.
 2. E-mailul (resetarea parolei) nu e configurat: variabilele `SMTP_*` se setează de proprietar în Vercel.
 3. Testul (Preview) și producția folosesc aceeași bază de date Neon. Nu rula teste care scriu date fără să le marchezi TEST și să le ștergi.
+   Recomandare: o ramură Neon separată pentru Preview (vezi handover 10.3).
 
 ## Stack
 - `backend/`: Python 3.12, FastAPI, SQLAlchemy 2 (stil `Mapped`), Alembic, Pydantic 2, PostgreSQL (Neon în producție).

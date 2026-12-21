@@ -23,6 +23,7 @@ Documentul nu conține parole, tokenuri, chei, șiruri de conexiune, date bancar
 | 21.12 | **Securitate, etapa 2**: acces doar pe clienții proprii (S4), sesiuni de 12 h revocabile prin `users.token_version` (S6), jurnal de autentificări, panou filtrat pe agent (S8), comenzi fără valori negative (S9), ștergere controlată a ofertelor (S12), versiuni fixe frontend (S13), seed protejat (S15), limite în calculator (B6), execuție doar din „Acceptată” și fără lucrări duble (B11), câmpuri obligatorii care nu pot fi golite (B13), fără termene dublate (B3). Migrația 0006. | `74fe93c`, `458454a` |
 | 21.12 | Remedieri după o revizie independentă: lacăt corect la execuție, link de resetare legat de gazde cunoscute, resetare atomică, limită la parola actuală greșită. | `1aaae5a` |
 | 21.12 | Parola administratorului a fost resetată manual din Neon (SQL `crypt()` cu pgcrypto). Extensia `pgcrypto` e acum activă în baza de date. | — |
+| 21.12 | **PR #1 unit în `main`**; producția publicată și verificată. | `a0324ef` |
 | 19.12 | Prezentarea grafică a interfeței (PDF, date simulate), în `docs/prezentare/`. | — |
 
 ---
@@ -84,11 +85,9 @@ Pe ramura de lucru sunt 19 commituri Claude după `709122a`. **[COD]**
 
 ### 1.4 Stadiul actual (21.12.2026)
 
-- Toată munca din decembrie este pe **ramura `claude/lucrari-manuale`**, în **pull request-ul #1, deschis și nemerge-uit**. **[VERIFICAT prin API-ul GitHub]** **Prima sarcină a oricărui agent care preia proiectul: unirea PR #1 în `main`, cu acordul proprietarului** (vezi 7.1).
-- **Producția** (`inova-clean.vercel.app`) rulează **codul vechi** de pe `main`. Nimic din decembrie nu e acolo. **[VERIFICAT]**
-  - Interfața de acolo trimite cererile către `http://localhost:8000/api` (valoarea implicită din `frontend/src/api/client.ts` pe `main`), deci **nu funcționează pentru utilizatori**.
-  - API-ul ei (`/api/...`) este însă public și are `DATABASE_URL` către aceeași bază de date (vezi 7.1). **[DISCUTAT]**
-- Versiunea nouă rulează pe linkul de test Vercel al ramurii (Preview). Proprietarul o folosește și testează acolo. **[VERIFICAT]**
+- **Pe 21.12.2026, PR #1 (toată munca din decembrie) a fost unit în `main`** (commit `a0324ef`), iar producția a fost publicată și verificată. **[VERIFICAT]**
+- **Producția** (`inova-clean.vercel.app`) rulează versiunea curentă din `main`: autentificare, antete de securitate și sesiuni noi verificate pe 21.12.2026. **[VERIFICAT]**
+- Fiecare ramură primește automat un link de test Vercel (Preview).
 - Producția și testul folosesc **aceeași bază de date Neon** (vezi 3.3). **[DISCUTAT, configurat la creare]**
 - Date la ultima verificare (21.12.2026): 1 utilizator administrator (`admin`). La 10.12 mai erau 1 mașină reală (Ford Tourneo), un client de test „TEST Audit SRL” și 2 oferte de test (OF-2026-0003, OF-2026-0004), pe care proprietarul trebuia să le șteargă manual. **[NECUNOSCUT dacă au fost șterse]**
 
@@ -599,7 +598,7 @@ Analiza fiscală din 15.12.2026 s-a bazat pe ghiduri ANAF, pe OUG 8/2026 și OUG
 
 Auditul complet, cu 46 de constatări și identificatorii S/B/A, este documentul Claude „Audit InovaClean – cod, funcții și securitate”. Mai jos este situația la 16.12.2026.
 
-### 7.1 Remediat în etapa 1 (doar pe ramura de test, nu în producție) **[COD]**
+### 7.1 Remediat în etapa 1 **[COD]**
 
 | ID | Remediere |
 |---|---|
@@ -619,9 +618,9 @@ Auditul complet, cu 46 de constatări și identificatorii S/B/A, este documentul
 
 **Producția** (`main`) are încă toate problemele de mai sus.
 
-**⚠️ Producția nu are remedierile de securitate.** `main` rulează codul inițial, fără nicio remediere din etapele 1 și 2, inclusiv cea pentru cheia de semnare a sesiunilor (S3). Iar API-ul de producție folosește aceeași bază de date ca testul. **Unirea PR #1 în `main` este urgentă** și închide problema. Până atunci, o alternativă este setarea unei valori aleatorii lungi pentru `JWT_SECRET_KEY` în Vercel (Production) și un redeploy. Detaliile sunt în auditul intern al proprietarului, care nu e publicat în acest depozit public.
+**Producția** are toate remedierile de mai sus de la unirea PR #1 (21.12.2026).
 
-### 7.1b Remediat în etapa 2 (21.12.2026, tot doar pe ramura de test)
+### 7.1b Remediat în etapa 2 (21.12.2026)
 
 | ID | Remediere |
 |---|---|
@@ -685,7 +684,7 @@ Auditul complet, cu 46 de constatări și identificatorii S/B/A, este documentul
 
 ### 7.5 Ce trebuie rezolvat înainte de folosirea în producție (minim)
 
-1. Merge PR #1 în `main`, cu acordul proprietarului (închide 7.1).
+1. ~~Merge PR #1 în `main`~~ – făcut pe 21.12.2026.
 2. Configurarea e-mailului (`SMTP_*`) în Vercel, ca resetarea parolei să funcționeze.
 3. **Bază de date separată pentru Preview** (o ramură Neon), ca testele să nu atingă datele reale.
 4. **Backup**: export zilnic automat în afara Neon, plus o restaurare testată.
@@ -871,7 +870,7 @@ Scorurile sunt aprecieri pe baza dovezilor din cod și din teste. Nu sunt măsur
 |---|---|---|
 | Arhitectură | **60** | (+) Separare clară: rute subțiri, servicii, scheme, migrații; un singur domeniu; serverul e sursa de adevăr pentru calcul. (−) Logică de preț dublată; serverless fără procese de fundal; poze în baza de date; setări nefolosite. |
 | Funcționalități | **45** | (+) Fluxul client → calcul → ofertă → PDF → execuție → calendar funcționează cap-coadă **[VERIFICAT]**; flota cu termene. (−) Lipsesc cheltuieli recurente, costuri de personal, registru de echipamente, financiar, angajați, pontaje, notificări. |
-| Securitate | **60** pe ramura de test / **20** în producție | (+) bcrypt, blocare la autentificare, cheie aleatorie, SRI, CSP, roluri pe rute, fără injecții SQL găsite. (−) Producția rulează fără remedieri (7.1) până la unirea PR #1; fără limită de cereri pe IP; biblioteci de autentificare vechi; GDPR incomplet. |
+| Securitate | **60** | (+) bcrypt, blocare la autentificare, cheie aleatorie, SRI, CSP, roluri pe rute, fără injecții SQL găsite. (−) Fără limită de cereri pe IP; biblioteci de autentificare vechi; GDPR incomplet. |
 | Stabilitate | **40** | (+) Build-urile Vercel au trecut; teste de flux manuale reușite. (−) 12 teste backend + 10 frontend, fără CI, fără teste API sau e2e; erori silențioase în interfață (A6); conexiunile nereglate (B7). |
 | Calitatea codului | **55** | (+) Tipuri TS și Pydantic, Decimal, cod lizibil, comentarii în română. (−) Pagini mari (calculatorul are 442 de linii), dialoguri copiate de 4 ori, dependențe `latest`, biblioteci de autentificare vechi. |
 | Baza de date | **55** | (+) Chei externe, cascade gândite, migrații versionate și aplicate, ștergeri protejate. (−) Fără fus orar, fără backup testat, Preview și Production pe aceeași bază, JSONB fără versiune. |
