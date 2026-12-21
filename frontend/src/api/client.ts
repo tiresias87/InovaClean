@@ -40,13 +40,20 @@ const fieldNames: Record<string, string> = {
   company_name: 'Nume companie', cui: 'CUI', phone: 'Telefon', email: 'E-mail', contact_person: 'Persoană de contact',
   billing_address: 'Adresă de facturare', full_name: 'Nume complet', password: 'Parolă', role: 'Rol', name: 'Denumire',
   license_plate: 'Nr. de înmatriculare', brand: 'Marcă', model: 'Model', current_km: 'Kilometraj', itp_expiry_date: 'ITP expiră pe',
-  title: 'Titlu', client_id: 'Client', estimated_value: 'Valoare estimată',
+  title: 'Titlu', client_id: 'Client', estimated_value: 'Valoare estimată', value_estimate: 'Valoare estimată',
+  quantity: 'Cantitate', unit_price: 'Preț unitar', items: 'Produse', status: 'Stare', new_password: 'Parola nouă', current_password: 'Parola actuală',
+  zile_facturabile_luna: 'Zile facturabile / lună', ani_amortizare: 'Ani amortizare', zile_utilizare_an: 'Zile utilizare / an',
   photo_url: 'Poza mașinii', photo_thumb: 'Poza mașinii',
 };
 
 function errorMessage(detail: unknown, status: number): string {
   if (typeof detail === 'string') return detail;
   if (Array.isArray(detail)) {
+    // Mesajele scrise de noi pe server (validări de business) sunt deja în română: le arătăm direct.
+    const custom = detail
+      .filter((item) => item?.type === 'value_error' && typeof item?.msg === 'string')
+      .map((item) => String(item.msg).replace(/^Value error,\s*/, ''));
+    if (custom.length) return Array.from(new Set(custom)).join(' ');
     const fields = detail
       .map((item) => (Array.isArray(item?.loc) ? String(item.loc[item.loc.length - 1]) : ''))
       .filter(Boolean)

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { changePassword } from '../api/auth';
+import { changePassword, logoutAllDevices } from '../api/auth';
+import { clearSession, loadUser, saveSession } from '../store/authStore';
 
 export default function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const [current, setCurrent] = useState('');
@@ -17,6 +18,9 @@ export default function ChangePasswordDialog({ onClose }: { onClose: () => void 
     setLoading(true);
     try {
       const result = await changePassword(current, password);
+      // Sesiunile vechi devin invalide; acest dispozitiv primește o sesiune nouă și rămâne conectat.
+      const user = loadUser();
+      if (result.access_token && user) saveSession(result.access_token, user);
       setDone(result.detail);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Parola nu a putut fi schimbată.');
@@ -52,6 +56,16 @@ export default function ChangePasswordDialog({ onClose }: { onClose: () => void 
             <div className="flex justify-end gap-2">
               <button type="button" className="btn-ghost" onClick={onClose}>Renunță</button>
               <button className="btn-primary" disabled={loading}>{loading ? 'Se salvează...' : 'Salvează'}</button>
+            </div>
+            <div className="mt-5 border-t border-line pt-4 text-sm">
+              <div className="font-semibold">Ai pierdut un telefon sau ai intrat de pe alt calculator?</div>
+              <button type="button" className="mt-1 text-cyanx underline" onClick={async () => {
+                if (!confirm('Te deconectezi de pe toate dispozitivele, inclusiv acesta. Continui?')) return;
+                try { await logoutAllDevices(); } catch { /* sesiunea se închide oricum mai jos */ }
+                clearSession();
+                window.location.hash = '';
+                window.location.reload();
+              }}>Deconectează-mă de pe toate dispozitivele</button>
             </div>
           </>
         )}

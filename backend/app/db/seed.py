@@ -19,7 +19,23 @@ def upsert_user(db: Session, email: str, full_name: str, role: str, password: st
     return user
 
 
+def ensure_local_database() -> None:
+    """Datele demo au parole publice (Admin123! etc.): nu au voie să ajungă în baza de date reală."""
+    import os
+    from sqlalchemy.engine import make_url
+
+    from app.core.config import settings
+
+    host = make_url(settings.database_url).host or ""
+    if host not in {"localhost", "127.0.0.1", "db", "postgres", ""} and os.environ.get("ALLOW_DEMO_SEED") != "da":
+        raise SystemExit(
+            f"Refuz să încarc datele demo în baza de date de pe {host}. "
+            "Seed-ul este doar pentru instalarea locală (Docker). Dacă știi exact ce faci, setează ALLOW_DEMO_SEED=da."
+        )
+
+
 def seed() -> None:
+    ensure_local_database()
     db = SessionLocal()
     try:
         admin = upsert_user(db, "admin@inovaclean.ro", "Admin InovaClean", "admin", "Admin123!")

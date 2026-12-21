@@ -41,10 +41,19 @@ def update_user(user_id: int, payload: UserUpdate, db: Session = Depends(get_db)
     if "email" in data and db.query(User).filter(User.email == data["email"], User.id != user.id).first():
         raise HTTPException(status_code=400, detail="Email deja folosit")
     password = data.pop("password", None)
+    sessions_reset = (
+        bool(password)
+        or ("role" in data and data["role"] != user.role)
+        or ("email" in data and data["email"] != user.email)
+        or data.get("is_active") is False
+    )
     for key, value in data.items():
         setattr(user, key, value)
     if password:
         user.hashed_password = get_password_hash(password)
+    if sessions_reset:
+        # Utilizatorul e deconectat de pe toate dispozitivele.
+        user.token_version = (user.token_version or 0) + 1
     db.commit()
     db.refresh(user)
     return user

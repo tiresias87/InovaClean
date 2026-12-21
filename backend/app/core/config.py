@@ -9,7 +9,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg2://inovaclean:inovaclean_password@localhost:5432/inovaclean"
     jwt_secret_key: str = "change-this-secret"
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 1440
+    # Sesiune de 12 ore; dupa aceea se cere din nou parola.
+    access_token_expire_minutes: int = 720
     backend_cors_origins: str = "http://localhost:5173,http://localhost:3000"
     # Trimiterea e-mailurilor (resetare parola). Se seteaza in Vercel -> Environment Variables.
     # Merge cu orice server SMTP: casuta de e-mail a firmei, Gmail (parola de aplicatie) sau Resend.

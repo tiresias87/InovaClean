@@ -55,15 +55,15 @@ def signing_key(db: Session) -> str:
     return _signing_key
 
 
-def create_access_token(db: Session, subject: str, expires_delta: timedelta | None = None) -> str:
+def create_access_token(db: Session, user_id: int, token_version: int, expires_delta: timedelta | None = None) -> str:
+    """Sesiunea conține ID-ul utilizatorului și versiunea sesiunilor lui (vezi User.token_version)."""
     expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=settings.access_token_expire_minutes))
-    payload: dict[str, Any] = {"sub": subject, "exp": expire}
+    payload: dict[str, Any] = {"sub": str(user_id), "ver": token_version, "exp": expire}
     return jwt.encode(payload, signing_key(db), algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(db: Session, token: str) -> str | None:
+def decode_access_token(db: Session, token: str) -> dict[str, Any] | None:
     try:
-        payload = jwt.decode(token, signing_key(db), algorithms=[settings.jwt_algorithm])
-        return payload.get("sub")
+        return jwt.decode(token, signing_key(db), algorithms=[settings.jwt_algorithm])
     except JWTError:
         return None

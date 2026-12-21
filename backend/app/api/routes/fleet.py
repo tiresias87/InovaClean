@@ -88,6 +88,9 @@ def create_vehicle(payload: VehicleCreate, db: Session = Depends(get_db), user: 
 def update_vehicle(vehicle_id: int, payload: VehicleUpdate, db: Session = Depends(get_db), user: User = Depends(require_roles("admin"))):
     vehicle = get_vehicle(db, vehicle_id)
     data = payload.model_dump(exclude_unset=True)
+    for required in ("name", "license_plate", "status"):
+        if required in data and data[required] is None:
+            data.pop(required)
     if data.get("license_plate"):
         data["license_plate"] = data["license_plate"].strip().upper()
         if plate_taken(db, data["license_plate"], vehicle_id):
@@ -145,13 +148,21 @@ def next_due(due: date, repeat: str | None) -> date | None:
 def update_reminder(vehicle_id: int, reminder_id: int, payload: VehicleReminderUpdate, db: Session = Depends(get_db), _: User = Depends(require_roles("admin"))):
     reminder = get_reminder(db, vehicle_id, reminder_id)
     data = payload.model_dump(exclude_unset=True)
+    for required in ("due_date", "notify_days_before", "is_completed"):
+        if required in data and data[required] is None:
+            data.pop(required)
     completing = data.get("is_completed") is True and not reminder.is_completed
     for key, value in data.items():
         setattr(reminder, key, value)
     if completing:
         # Un termen care se repetă (rată lunară, impozit anual...) primește automat următoarea dată.
         following = next_due(reminder.due_date, reminder.repeat)
-        if following:
+        already_planned = following and db.query(VehicleReminder).filter(
+            VehicleReminder.vehicle_id == vehicle_id, VehicleReminder.type == reminder.type,
+            VehicleReminder.title == reminder.title, VehicleReminder.due_date == following,
+        ).first()
+        # Bifat, debifat și bifat din nou: următorul termen nu se mai creează a doua oară.
+        if following and not already_planned:
             db.add(VehicleReminder(vehicle_id=vehicle_id, type=reminder.type, title=reminder.title, due_date=following,
                                    notify_days_before=reminder.notify_days_before, amount=reminder.amount, repeat=reminder.repeat, notes=reminder.notes))
     db.commit()

@@ -33,5 +33,9 @@ export async function resetPassword(token: string, new_password: string) {
 }
 
 export async function changePassword(current_password: string, new_password: string) {
-  return api<{ detail: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) });
+  return api<{ detail: string; access_token?: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) });
+}
+
+export async function logoutAllDevices() {
+  return api<{ detail: string }>('/auth/logout-all', { method: 'POST' });
 }

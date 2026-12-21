@@ -15,6 +15,7 @@ from app.core.security import create_access_token, get_password_hash, spend_pass
 from app.models.password_reset import PasswordResetToken
 from app.models.user import User
 from app.schemas.auth import ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, Token
+from app.services.activity_service import log_activity
 from app.services.email_service import build_password_reset_email, send_email
 from app.schemas.user import UserRead
 
@@ -42,19 +43,23 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     now = utc_now()
     if user.locked_until and user.locked_until > now:
         minutes = max(1, round((user.locked_until - now).total_seconds() / 60))
+        log_activity(db, user, "login_blocked", "user", user.id, "Autentificare refuzată: cont blocat temporar")
+        db.commit()
         raise HTTPException(status_code=429, detail=f"Prea multe încercări greșite. Contul este blocat temporar; încearcă din nou peste {minutes} min.")
     if not verify_password(payload.password, user.hashed_password):
         user.failed_login_count = (user.failed_login_count or 0) + 1
+        log_activity(db, user, "login_failed", "user", user.id, "Parolă greșită la autentificare")
         if user.failed_login_count >= MAX_FAILED_LOGINS:
             user.failed_login_count = 0
             user.locked_until = now + timedelta(minutes=LOCK_MINUTES)
+            log_activity(db, user, "login_locked", "user", user.id, f"Cont blocat {LOCK_MINUTES} minute după {MAX_FAILED_LOGINS} parole greșite")
         db.commit()
         raise HTTPException(status_code=401, detail="Email sau parola incorecta")
-    if user.failed_login_count or user.locked_until:
-        user.failed_login_count = 0
-        user.locked_until = None
-        db.commit()
-    token = create_access_token(db, user.email, timedelta(minutes=settings.access_token_expire_minutes))
+    user.failed_login_count = 0
+    user.locked_until = None
+    log_activity(db, user, "login", "user", user.id, "Autentificare reușită")
+    db.commit()
+    token = create_access_token(db, user.id, user.token_version)
     return Token(access_token=token, user=user)
 
 
@@ -124,6 +129,8 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
     user.hashed_password = get_password_hash(payload.new_password)
     user.failed_login_count = 0
     user.locked_until = None
+    user.token_version = (user.token_version or 0) + 1  # deconectează toate sesiunile vechi
+    log_activity(db, user, "password_reset", "user", user.id, "Parolă resetată prin linkul din e-mail")
     db.query(PasswordResetToken).filter(
         PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)
     ).update({PasswordResetToken.used_at: now}, synchronize_session=False)
@@ -138,5 +145,17 @@ def change_password(payload: ChangePasswordRequest, db: Session = Depends(get_db
     if payload.current_password == payload.new_password:
         raise HTTPException(status_code=400, detail="Parola nouă trebuie să fie diferită de cea actuală.")
     current_user.hashed_password = get_password_hash(payload.new_password)
+    # Celelalte dispozitive sunt deconectate; dispozitivul curent primește o sesiune nouă.
+    current_user.token_version = (current_user.token_version or 0) + 1
+    log_activity(db, current_user, "password_changed", "user", current_user.id, "Parolă schimbată din aplicație")
     db.commit()
-    return {"detail": "Parola a fost schimbată."}
+    return {"detail": "Parola a fost schimbată. Celelalte dispozitive au fost deconectate.", "access_token": create_access_token(db, current_user.id, current_user.token_version)}
+
+
+@router.post("/logout-all")
+def logout_all(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Deconectează utilizatorul de pe toate dispozitivele (de exemplu, după pierderea telefonului)."""
+    current_user.token_version = (current_user.token_version or 0) + 1
+    log_activity(db, current_user, "logout_all", "user", current_user.id, "Deconectare de pe toate dispozitivele")
+    db.commit()
+    return {"detail": "Ai fost deconectat de pe toate dispozitivele."}

@@ -21,5 +21,7 @@ class User(TimestampMixin, Base):
     # Protectie la ghicirea parolei: dupa prea multe incercari gresite contul e blocat temporar.
     failed_login_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime)
+    # Crește la schimbarea parolei, a rolului sau la dezactivare: toate sesiunile vechi devin invalide.
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
 
     assigned_clients = relationship("Client", back_populates="assigned_agent", foreign_keys="Client.assigned_agent_id")

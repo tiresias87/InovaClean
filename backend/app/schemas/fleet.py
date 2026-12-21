@@ -27,7 +27,7 @@ class VehicleReminderCreate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     due_km: int | None = Field(default=None, ge=0)
     amount: Decimal | None = Field(default=None, ge=0)
-    repeat: str | None = Field(default=None, max_length=20)
+    repeat: str | None = Field(default=None, pattern="^(lunar|anual|2ani)?$")
 
 
 class VehicleReminderUpdate(BaseModel):
@@ -38,7 +38,7 @@ class VehicleReminderUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     due_km: int | None = Field(default=None, ge=0)
     amount: Decimal | None = Field(default=None, ge=0)
-    repeat: str | None = Field(default=None, max_length=20)
+    repeat: str | None = Field(default=None, pattern="^(lunar|anual|2ani)?$")
 
 
 class VehicleReminderRead(VehicleReminderCreate):
@@ -65,7 +65,7 @@ class VehicleCreate(BaseModel):
     notes: str | None = None
     photo_url: str | None = Field(default=None, max_length=300_000)
     photo_thumb: str | None = Field(default=None, max_length=40_000)
-    status: str = "activ"
+    status: str = Field(default="activ", pattern="^(activ|in_service|inactiv)$")
 
     @field_validator("photo_url")
     @classmethod
@@ -93,7 +93,7 @@ class VehicleUpdate(BaseModel):
     notes: str | None = None
     photo_url: str | None = Field(default=None, max_length=300_000)
     photo_thumb: str | None = Field(default=None, max_length=40_000)
-    status: str | None = None
+    status: str | None = Field(default=None, pattern="^(activ|in_service|inactiv)$")
 
     @field_validator("photo_url")
     @classmethod

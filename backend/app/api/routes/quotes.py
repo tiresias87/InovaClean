@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
 from app.core.deps import can_view_all, require_roles
-from app.models.client import Client
+from app.core.scope import check_client_scope
 from app.models.quote import Quote
 from app.models.service_job import ServiceJob
 from app.models.user import User
@@ -52,11 +52,6 @@ def apply_calculation(quote: Quote, calculation: QuoteCalculationInput) -> None:
     quote.result_data = result.model_dump(mode="json")
 
 
-def ensure_client(db: Session, client_id: int) -> None:
-    if not db.get(Client, client_id):
-        raise HTTPException(status_code=404, detail="Clientul nu a fost găsit.")
-
-
 @router.post("/calculate", response_model=QuoteCalculationResult)
 def calculate(payload: QuoteCalculationInput, _: User = Depends(require_roles(*ROLES))):
     return calculate_quote(payload)
@@ -72,7 +67,7 @@ def list_quotes(client_id: int | None = None, db: Session = Depends(get_db), use
 
 @router.post("", response_model=QuoteRead)
 def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), user: User = Depends(require_roles(*ROLES))):
-    ensure_client(db, payload.client_id)
+    check_client_scope(db, user, payload.client_id, payload.location_id, payload.opportunity_id)
     quote = Quote(
         client_id=payload.client_id,
         location_id=payload.location_id,
@@ -105,8 +100,16 @@ def update_quote(quote_id: int, payload: QuoteUpdate, db: Session = Depends(get_
     if quote.status == "programata":
         raise HTTPException(status_code=409, detail="Oferta e deja programată ca lucrare și nu mai poate fi modificată.")
     data = payload.model_dump(exclude_unset=True, exclude={"calculation"})
-    if "client_id" in data and data["client_id"] is not None:
-        ensure_client(db, data["client_id"])
+    # Campurile obligatorii nu pot fi golite (altfel baza de date ar raspunde cu eroare de server).
+    for required in ("client_id", "title"):
+        if required in data and data[required] is None:
+            data.pop(required)
+    if "client_id" in data or "location_id" in data:
+        new_client = data.get("client_id", quote.client_id)
+        new_location = data.get("location_id", quote.location_id if new_client == quote.client_id else None)
+        check_client_scope(db, user, new_client, new_location)
+        if new_client != quote.client_id and "location_id" not in data:
+            data["location_id"] = None
     for key, value in data.items():
         setattr(quote, key, value)
     reopened = False
@@ -141,11 +144,15 @@ def update_quote_status(quote_id: int, payload: QuoteStatusUpdate, db: Session =
 
 @router.post("/{quote_id}/execute", response_model=QuoteRead)
 def execute_quote(quote_id: int, payload: QuoteExecute, db: Session = Depends(get_db), user: User = Depends(require_roles(*ROLES))):
-    quote = get_scoped_quote(db, user, quote_id)
+    get_scoped_quote(db, user, quote_id)
+    # Oferta se blocheaza pe durata executiei: doua apasari simultane nu pot crea doua lucrari.
+    quote = db.query(Quote).filter(Quote.id == quote_id).with_for_update().one()
     if quote.status == "programata":
         raise HTTPException(status_code=409, detail="Oferta e deja programată ca lucrare.")
-    if quote.status == "respinsa":
-        raise HTTPException(status_code=409, detail="Oferta a fost respinsă de client.")
+    if quote.status != "acceptata":
+        raise HTTPException(status_code=409, detail="Doar o ofertă acceptată de client poate fi programată ca lucrare.")
+    if payload.location_id is not None:
+        check_client_scope(db, user, quote.client_id, payload.location_id)
     lines = quote.input_data.get("lucrari") or []
     lines_text = "\n".join(f"- {line.get('nume')}: {line.get('cantitate')} {line.get('unitate') or 'mp'}" for line in lines)
     job = ServiceJob(
@@ -173,6 +180,11 @@ def execute_quote(quote_id: int, payload: QuoteExecute, db: Session = Depends(ge
 @router.delete("/{quote_id}")
 def delete_quote(quote_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles(*ROLES))):
     quote = get_scoped_quote(db, user, quote_id)
+    if quote.status == "programata":
+        raise HTTPException(status_code=409, detail="Oferta e programată ca lucrare. Șterge întâi lucrarea din calendar.")
+    # Un agent poate șterge doar ciornele și ofertele respinse; istoricul ofertelor trimise sau câștigate rămâne.
+    if not can_view_all(user) and quote.status not in ("ciorna", "respinsa"):
+        raise HTTPException(status_code=403, detail="Poți șterge doar ofertele în ciornă sau respinse. Pentru celelalte, cere unui administrator.")
     label = quote.number or str(quote.id)
     db.delete(quote)
     log_activity(db, user, "deleted", "quote", quote_id, f"Ofertă ștearsă: {label}")

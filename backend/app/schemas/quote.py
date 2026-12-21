@@ -8,9 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class QuoteLineItem(BaseModel):
     nume: str = Field(min_length=1, max_length=160)
-    cantitate: Decimal = Field(ge=0)
+    cantitate: Decimal = Field(ge=0, le=10_000_000)
     unitate: str = Field(default="mp", max_length=20)
-    pret_unitar: Decimal = Field(ge=0)
+    pret_unitar: Decimal = Field(ge=0, le=10_000_000)
 
 
 def whole_lei(value: Decimal) -> Decimal:
@@ -23,14 +23,25 @@ def benchmark_total(cantitate: Decimal, pret: Decimal, lucrari: list[QuoteLineIt
     return cantitate * pret
 
 
+FIELD_LABELS = {
+    "tva_percent": "TVA %", "cost_om_pe_zi": "Cost om / zi", "nr_oameni": "Nr. oameni", "zile_calendaristice": "Zile",
+    "ocupare_zi_percent": "Ocupare zi %", "coef_noapte": "Coeficient noapte / urgență", "consumabile_directe": "Consumabile",
+    "km": "Km total", "pret_motorina": "Motorină lei / L", "consum_l_100km": "Consum L / 100 km",
+    "marja_dorita_percent": "Marjă netă dorită %", "cota_profit_percent": "Impozit pe profit %", "cota_micro_percent": "Impozit micro %",
+    "cota_dividende_percent": "Impozit pe dividende %", "rezerva_neprevazute_percent": "Rezervă neprevăzute %",
+    "revizite_timp_mort_percent": "Revizite / timp mort %", "admin_comisioane_percent": "Comisioane %", "risc_incasare_percent": "Risc de încasare %",
+    "oferta_fara_tva": "Preț ofertă fără TVA", "cantitate": "Cantitate", "pret_benchmark_per_unitate": "Preț de piață / unitate",
+}
+
+
 class QuoteCalculationInput(BaseModel):
     # Valorile implicite trec si ele prin validare, ca toate sumele sa fie Decimal (nu int/float).
     model_config = ConfigDict(validate_default=True)
 
     cantitate: Decimal = Field(default=0, ge=0)
     pret_benchmark_per_unitate: Decimal = Field(default=0, ge=0)
-    lucrari: list[QuoteLineItem] = Field(default_factory=list)
-    incluziuni: list[str] = Field(default_factory=list)
+    lucrari: list[QuoteLineItem] = Field(default_factory=list, max_length=200)
+    incluziuni: list[str] = Field(default_factory=list, max_length=30)
     oferta_fara_tva: Decimal | None = Field(default=None, ge=0)
     manual_offer_override: bool = False
     zile_calendaristice: Decimal = Field(default=1, ge=0)
@@ -68,11 +79,30 @@ class QuoteCalculationInput(BaseModel):
     cota_dividende_percent: Decimal = Field(default=16, ge=0)
 
     @model_validator(mode="after")
+    def values_within_limits(self):
+        # Limite de bun-simț: o greșeală de tastare (TVA 210%, 1e30 lei) e refuzată cu mesaj clar,
+        # nu acceptată în tăcere sau transformată în eroare de server.
+        for name, value in self:
+            if not isinstance(value, Decimal):
+                continue
+            limit = Decimal(100) if name.endswith("_percent") else Decimal(100_000_000)
+            if name == "coef_noapte":
+                limit = Decimal(5)
+            if value > limit:
+                label = FIELD_LABELS.get(name, name.replace("_", " "))
+                raise ValueError(f"Valoarea pentru „{label}” depășește limita permisă ({limit}).")
+        if any(len(item) > 60 for item in self.incluziuni):
+            raise ValueError("O incluziune are un nume prea lung.")
+        return self
+
+    @model_validator(mode="after")
     def offer_must_be_positive(self):
         benchmark = benchmark_total(self.cantitate, self.pret_benchmark_per_unitate, self.lucrari)
         offer = self.oferta_fara_tva if self.manual_offer_override and self.oferta_fara_tva is not None else whole_lei(benchmark)
         if offer <= 0:
             raise ValueError("Pretul ofertei trebuie sa fie mai mare decat 0.")
+        if offer > Decimal(1_000_000_000):
+            raise ValueError("Prețul ofertei depășește limita permisă (1.000.000.000 lei).")
         return self
 
 
