@@ -56,3 +56,4 @@ formulele de preț, problemele cunoscute (ID-uri S*, B*, A*, F*) și roadmap-ul.
 - `ANALIZA_COSTURI_SI_FISCAL.md` – ce lipsește din calculul de preț ca să reflecte costurile reale (15.12.2026).
 - `prezentare/` – prezentarea grafică a interfeței (PDF, date simulate) și scripturile care o generează.
 - `plans/` – planurile inițiale ale autorului (Timotei, 05–06.2026).
+- `PROMPT_PRELUARE_CODEX.md` – mesajul de pornire pentru un agent nou (Codex).
