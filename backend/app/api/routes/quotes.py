@@ -108,8 +108,10 @@ def update_quote(quote_id: int, payload: QuoteUpdate, db: Session = Depends(get_
         new_client = data.get("client_id", quote.client_id)
         new_location = data.get("location_id", quote.location_id if new_client == quote.client_id else None)
         check_client_scope(db, user, new_client, new_location)
-        if new_client != quote.client_id and "location_id" not in data:
-            data["location_id"] = None
+        if new_client != quote.client_id:
+            if "location_id" not in data:
+                data["location_id"] = None
+            data["opportunity_id"] = None
     for key, value in data.items():
         setattr(quote, key, value)
     reopened = False
@@ -146,7 +148,8 @@ def update_quote_status(quote_id: int, payload: QuoteStatusUpdate, db: Session =
 def execute_quote(quote_id: int, payload: QuoteExecute, db: Session = Depends(get_db), user: User = Depends(require_roles(*ROLES))):
     get_scoped_quote(db, user, quote_id)
     # Oferta se blocheaza pe durata executiei: doua apasari simultane nu pot crea doua lucrari.
-    quote = db.query(Quote).filter(Quote.id == quote_id).with_for_update().one()
+    # populate_existing: citim starea proaspătă din baza de date după ce obținem lacătul, nu copia din memorie.
+    quote = db.query(Quote).filter(Quote.id == quote_id).with_for_update().populate_existing().one()
     if quote.status == "programata":
         raise HTTPException(status_code=409, detail="Oferta e deja programată ca lucrare.")
     if quote.status != "acceptata":

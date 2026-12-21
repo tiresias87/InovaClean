@@ -35,6 +35,10 @@ class OpportunityUpdate(BaseModel):
 
 
 class OpportunityRead(OpportunityBase):
+    # La citire nu repetăm limitele de la scriere: datele vechi nu trebuie să blocheze lista.
+    title: str
+    value_estimate: Decimal
+    status: str
     id: int
     created_at: datetime
     updated_at: datetime

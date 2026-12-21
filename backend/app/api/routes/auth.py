@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import func
+from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -26,7 +26,7 @@ LOCK_MINUTES = 15
 RESET_LINK_MINUTES = 60
 MAX_RESET_EMAILS_PER_HOUR = 3
 # Raspunsul la "Am uitat parola" dureaza cel putin atat, ca sa nu se poata afla dupa timp daca un e-mail are cont.
-FORGOT_MIN_SECONDS = 2.0
+FORGOT_MIN_SECONDS = 3.0
 logger = logging.getLogger(__name__)
 
 
@@ -43,8 +43,6 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     now = utc_now()
     if user.locked_until and user.locked_until > now:
         minutes = max(1, round((user.locked_until - now).total_seconds() / 60))
-        log_activity(db, user, "login_blocked", "user", user.id, "Autentificare refuzată: cont blocat temporar")
-        db.commit()
         raise HTTPException(status_code=429, detail=f"Prea multe încercări greșite. Contul este blocat temporar; încearcă din nou peste {minutes} min.")
     if not verify_password(payload.password, user.hashed_password):
         user.failed_login_count = (user.failed_login_count or 0) + 1
@@ -72,12 +70,17 @@ def token_fingerprint(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def public_base_url(request: Request) -> str:
+def public_base_url(request: Request) -> str | None:
+    """Adresa folosită în linkul din e-mail. Fără APP_URL, acceptăm doar gazde cunoscute,
+    ca un antet Host falsificat să nu poată trimite linkul către alt site."""
     if settings.app_url:
         return settings.app_url.rstrip("/")
-    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
-    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-    return f"{proto}://{host}"
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip().lower()
+    known = {origin.split("://", 1)[-1].rstrip("/").lower() for origin in settings.cors_origins}
+    if host.endswith(".vercel.app") or host in known:
+        return f"https://{host}"
+    logger.error("Linkul de resetare nu a fost trimis: gazda %r nu e cunoscută. Setează APP_URL.", host)
+    return None
 
 
 @router.post("/forgot-password")
@@ -91,7 +94,8 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Sessio
         recent = db.query(PasswordResetToken).filter(
             PasswordResetToken.user_id == user.id, PasswordResetToken.created_at > now - timedelta(hours=1)
         ).count()
-        if recent < MAX_RESET_EMAILS_PER_HOUR:
+        base_url = public_base_url(request)
+        if recent < MAX_RESET_EMAILS_PER_HOUR and base_url:
             # Un singur link valabil odata: cele vechi nefolosite se anuleaza.
             db.query(PasswordResetToken).filter(
                 PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)
@@ -102,7 +106,8 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Sessio
                 expires_at=now + timedelta(minutes=RESET_LINK_MINUTES),
             ))
             db.commit()
-            link = f"{public_base_url(request)}/#/resetare-parola/{token}"
+            link = f"{base_url}/#/resetare-parola/{token}"
+            # Trimis în timpul cererii (pe Vercel, sarcinile de după răspuns pot fi oprite înainte să ruleze).
             if not send_email(build_password_reset_email(user.email, user.full_name, link, RESET_LINK_MINUTES)):
                 logger.warning("Linkul de resetare pentru utilizatorul %s nu a putut fi trimis pe e-mail.", user.id)
         else:
@@ -119,11 +124,22 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Sessio
 @router.post("/reset-password")
 def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
     now = utc_now()
-    row = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == token_fingerprint(payload.token)).first()
     invalid = HTTPException(status_code=400, detail="Linkul de resetare nu mai este valabil (a expirat sau a fost deja folosit). Cere unul nou.")
-    if not row or row.used_at is not None or row.expires_at < now:
+    # Marcăm linkul ca folosit într-un singur pas: două cereri simultane nu pot folosi același link.
+    claimed = db.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.token_hash == token_fingerprint(payload.token),
+            PasswordResetToken.used_at.is_(None),
+            PasswordResetToken.expires_at > now,
+        )
+        .values(used_at=now)
+        .returning(PasswordResetToken.user_id)
+    ).first()
+    if not claimed:
+        db.rollback()
         raise invalid
-    user = db.get(User, row.user_id)
+    user = db.get(User, claimed.user_id)
     if not user or not user.is_active:
         raise invalid
     user.hashed_password = get_password_hash(payload.new_password)
@@ -140,7 +156,15 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
 
 @router.post("/change-password")
 def change_password(payload: ChangePasswordRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    if current_user.locked_until and current_user.locked_until > utc_now():
+        raise HTTPException(status_code=429, detail="Prea multe încercări greșite. Încearcă din nou mai târziu.")
     if not verify_password(payload.current_password, current_user.hashed_password):
+        # Aceeași limită ca la autentificare: o sesiune furată nu poate ghici parola la nesfârșit.
+        current_user.failed_login_count = (current_user.failed_login_count or 0) + 1
+        if current_user.failed_login_count >= MAX_FAILED_LOGINS:
+            current_user.failed_login_count = 0
+            current_user.locked_until = utc_now() + timedelta(minutes=LOCK_MINUTES)
+        db.commit()
         raise HTTPException(status_code=400, detail="Parola actuală nu este corectă.")
     if payload.current_password == payload.new_password:
         raise HTTPException(status_code=400, detail="Parola nouă trebuie să fie diferită de cea actuală.")

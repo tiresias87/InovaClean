@@ -42,6 +42,8 @@ class VehicleReminderUpdate(BaseModel):
 
 
 class VehicleReminderRead(VehicleReminderCreate):
+    repeat: str | None = None
+    type: str
     id: int
     vehicle_id: int
     created_at: datetime
@@ -107,6 +109,7 @@ class VehicleUpdate(BaseModel):
 
 
 class VehicleRead(VehicleCreate):
+    status: str = "activ"
     id: int
     reminders: list[VehicleReminderRead] = []
     created_at: datetime

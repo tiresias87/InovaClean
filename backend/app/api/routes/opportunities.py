@@ -49,7 +49,10 @@ def update_opportunity(opportunity_id: int, payload: OpportunityUpdate, db: Sess
         if required in data and data[required] is None:
             data.pop(required)
     if "client_id" in data or "location_id" in data:
-        check_client_scope(db, user, data.get("client_id", opportunity.client_id), data.get("location_id", opportunity.location_id))
+        new_client = data.get("client_id", opportunity.client_id)
+        if new_client != opportunity.client_id and "location_id" not in data:
+            data["location_id"] = None  # locația veche aparține clientului vechi
+        check_client_scope(db, user, new_client, data.get("location_id", opportunity.location_id))
     for key, value in data.items():
         setattr(opportunity, key, value)
     db.commit()

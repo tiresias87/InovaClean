@@ -47,11 +47,11 @@ def send_email(message: EmailMessage) -> bool:
     try:
         context = ssl.create_default_context()
         if settings.smtp_port == 465:
-            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, context=context, timeout=15) as server:
+            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, context=context, timeout=8) as server:
                 server.login(settings.smtp_user, settings.smtp_password)
                 server.send_message(message)
         else:
-            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=8) as server:
                 server.starttls(context=context)
                 server.login(settings.smtp_user, settings.smtp_password)
                 server.send_message(message)
