@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Plus, UserPlus, Users, X } from 'lucide-react';
 import { api } from '../api/client';
 import { create } from '../api/resources';
 import StatusBadge from '../components/ui/StatusBadge';
 import { loadUser } from '../store/authStore';
+import { useNav } from '../nav';
 import type { ServiceAssignmentRequest, ServiceJob, User } from '../types';
 
 type PlanningClient = { id: number; company_name: string };
@@ -35,6 +36,8 @@ function interval(job: ServiceJob) {
 
 export default function ServicesCalendarPage() {
   const user = loadUser()!;
+  const { route } = useNav();
+  const newJobForm = useRef<HTMLFormElement>(null);
   const canManage = user.role === 'admin' || user.role === 'manager';
   const isEmployee = user.role === 'employee';
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
@@ -62,6 +65,12 @@ export default function ServicesCalendarPage() {
   }
 
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (canManage && route.sub === 'nou') {
+      newJobForm.current?.scrollIntoView({ block: 'start' });
+      newJobForm.current?.querySelector('select')?.focus({ preventScroll: true });
+    }
+  }, [canManage, route.sub]);
 
   async function selectJob(job: ServiceJob) {
     setSelectedJob(job);
@@ -135,7 +144,7 @@ export default function ServicesCalendarPage() {
       </section>
 
       {canManage && <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
-        <form onSubmit={submit} className="card grid content-start gap-2 p-4">
+        <form ref={newJobForm} onSubmit={submit} className="card grid scroll-mt-4 content-start gap-2 p-4">
           <h3 className="mb-1 flex items-center gap-2 font-semibold"><Plus size={16} /> Lucrare nouă</h3>
           <select className="input" required value={form.client_id} onChange={(e) => setForm({ ...form, client_id: e.target.value })}><option value="">Client</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}</select>
           <input className="input" required placeholder="Titlu serviciu" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
