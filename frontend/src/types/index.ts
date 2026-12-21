@@ -18,6 +18,48 @@ export interface Location {
   is_primary: boolean;
 }
 
+export interface AnafCompanyData {
+  cui: string;
+  company_name: string;
+  verified_on: string;
+  billing_address?: string | null;
+  city?: string | null;
+  county?: string | null;
+  postal_code?: string | null;
+  country?: string | null;
+  registered_address?: string | null;
+  registered_city?: string | null;
+  registered_county?: string | null;
+  registered_postal_code?: string | null;
+  registered_country?: string | null;
+  phone?: string | null;
+  fax?: string | null;
+  registration_number?: string | null;
+  caen_code?: string | null;
+  registration_status?: string | null;
+  registration_date?: string | null;
+  authorization_act?: string | null;
+  legal_form?: string | null;
+  ownership_form?: string | null;
+  organisation_form?: string | null;
+  fiscal_authority?: string | null;
+  iban?: string | null;
+  vat_registered?: boolean | null;
+  vat_on_collection?: boolean | null;
+  inactive?: boolean | null;
+  inactive_since?: string | null;
+  reactivated_on?: string | null;
+  deregistered_on?: string | null;
+  split_vat?: boolean | null;
+  e_invoice?: boolean | null;
+  e_invoice_since?: string | null;
+}
+
+export interface AnafLookupResult {
+  company: AnafCompanyData | null;
+  existing_client: Client | null;
+}
+
 export interface Client {
   id: number;
   company_name: string;
@@ -28,6 +70,7 @@ export interface Client {
   email?: string;
   status: string;
   assigned_agent_id?: number;
+  anaf_data?: AnafCompanyData | null;
   locations: Location[];
 }
 

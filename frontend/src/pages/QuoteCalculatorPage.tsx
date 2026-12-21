@@ -5,6 +5,8 @@ import { get } from '../api/resources';
 import { useNav } from '../nav';
 import { list } from '../api/resources';
 import StatusBadge from '../components/ui/StatusBadge';
+import ClientForm from '../components/ClientForm';
+import { loadUser } from '../store/authStore';
 import type { Client, Quote, QuoteResult } from '../types';
 import { pct, ron } from '../utils/formatters';
 import {
@@ -133,6 +135,9 @@ export default function QuoteCalculatorPage({ quoteId, justSaved = false }: { qu
   const [input, setInput] = useState<QuoteInput>(defaultQuoteInput);
   const [clients, setClients] = useState<Client[]>([]);
   const [clientId, setClientId] = useState('');
+  const [showClientForm, setShowClientForm] = useState(false);
+  const role = loadUser()?.role;
+  const canCreateClient = role === 'admin' || role === 'agent';
   const [jobType, setJobType] = useState('');
   const [title, setTitle] = useState('Ofertă servicii Innova Clean');
   const [inclusions, setInclusions] = useState<Record<InclusionKey, boolean>>({ floors: true, windows: true, furniture: false, sanitary: false, kitchen: false, debris: false });
@@ -142,7 +147,14 @@ export default function QuoteCalculatorPage({ quoteId, justSaved = false }: { qu
   const [consoleLines, setConsoleLines] = useState<string[]>(['Motor financiar activ – Innova Clean', 'Tastează "help" pentru comenzile disponibile.']);
   const scenarios = useMemo(() => buildScenarios(input, result), [input, result]);
 
-  useEffect(() => { list<Client>('/clients').then(setClients); }, []);
+  useEffect(() => {
+    if (!canCreateClient) return;
+    let cancelled = false;
+    list<Client>('/clients').then((items) => {
+      if (!cancelled) setClients((current) => [...items, ...current.filter((client) => !items.some((item) => item.id === client.id))]);
+    }).catch((error) => { if (!cancelled) log(`Clienții nu au putut fi încărcați: ${error instanceof Error ? error.message : 'eroare necunoscută'}`); });
+    return () => { cancelled = true; };
+  }, [canCreateClient]);
   useEffect(() => {
     if (!quoteId) return;
     get<Quote>(`/quotes/${quoteId}`).then((quote) => {
@@ -274,6 +286,11 @@ export default function QuoteCalculatorPage({ quoteId, justSaved = false }: { qu
 
   return (
     <div className="pricing-console grid gap-6">
+      {showClientForm && <ClientForm onClose={() => setShowClientForm(false)} onSaved={(client) => {
+        setClients((current) => [client, ...current.filter((item) => item.id !== client.id)]);
+        setClientId(String(client.id));
+        setShowClientForm(false);
+      }} />}
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-cyanx">{editing ? <>Ofertă {editing.number} <StatusBadge status={editing.status} /></> : 'Ofertă nouă'}</div>
@@ -315,7 +332,10 @@ export default function QuoteCalculatorPage({ quoteId, justSaved = false }: { qu
         <div className="grid content-start gap-6">
           <section className="card grid gap-5 p-6">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-semibold text-[#4A5B54]">Client<select className="input mt-1.5" value={clientId} onChange={(e) => setClientId(e.target.value)}><option value="">Alege clientul</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}</select></label>
+              <div className="min-w-0 grid gap-2">
+                <label className="text-sm font-semibold text-[#4A5B54]">Client<select aria-label="Client" className="input mt-1.5" value={clientId} onChange={(e) => setClientId(e.target.value)}><option value="">Alege clientul</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}</select></label>
+                {canCreateClient && <button type="button" className="btn-ghost justify-start text-cyanx" disabled={editing?.status === 'programata'} onClick={() => setShowClientForm(true)}><Plus size={16} /> Client nou / caută după CUI</button>}
+              </div>
               <label className="text-sm font-semibold text-[#4A5B54]">Tip lucrare<select className="input mt-1.5" value={jobType} onChange={(e) => setJobType(e.target.value)}>{jobTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             </div>
             {jobHints[jobType] && <div className="rounded-xl bg-mint p-3 text-sm font-medium text-[#0B5F43]">{jobHints[jobType]}</div>}
