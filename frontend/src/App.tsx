@@ -14,6 +14,7 @@ import VehicleDetailPage from './pages/VehicleDetailPage';
 import UsersPage from './pages/UsersPage';
 import SettingsPage from './pages/SettingsPage';
 import LoginPage from './pages/LoginPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import { NavProvider, type Route } from './nav';
 import { clearSession, loadUser } from './store/authStore';
 import type { User } from './types';
@@ -33,13 +34,28 @@ function renderPage(route: Route) {
   }
 }
 
+// Linkul din e-mailul de resetare: #/resetare-parola/<cod>
+function resetTokenFromHash(hash: string) {
+  const match = hash.match(/^#\/resetare-parola\/([A-Za-z0-9_-]{20,200})$/);
+  return match ? match[1] : null;
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(() => loadUser());
+  const [resetToken, setResetToken] = useState<string | null>(() => resetTokenFromHash(window.location.hash));
   useEffect(() => {
     const expireSession = () => setUser(null);
+    const onHash = () => setResetToken(resetTokenFromHash(window.location.hash));
     window.addEventListener('inovaclean:session-expired', expireSession);
-    return () => window.removeEventListener('inovaclean:session-expired', expireSession);
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      window.removeEventListener('inovaclean:session-expired', expireSession);
+      window.removeEventListener('hashchange', onHash);
+    };
   }, []);
+  if (resetToken) {
+    return <ResetPasswordPage token={resetToken} onDone={() => { clearSession(); setUser(null); setResetToken(null); window.history.replaceState(null, '', window.location.pathname); }} />;
+  }
   if (!user) return <LoginPage onLogin={setUser} />;
   const startPage = user.role === 'employee' || user.role === 'manager' ? 'services' : 'dashboard';
   return (

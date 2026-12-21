@@ -23,3 +23,15 @@ export async function runSetup(full_name: string, email: string, password: strin
     body: JSON.stringify({ full_name, email, password }),
   });
 }
+
+export async function forgotPassword(email: string) {
+  return api<{ detail: string }>('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+}
+
+export async function resetPassword(token: string, new_password: string) {
+  return api<{ detail: string }>('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, new_password }) });
+}
+
+export async function changePassword(current_password: string, new_password: string) {
+  return api<{ detail: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) });
+}

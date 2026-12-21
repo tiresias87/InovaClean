@@ -1,4 +1,6 @@
-import { BarChart3, Calculator, CalendarDays, Car, FileText, LogOut, Package, Settings, Users, WalletCards } from 'lucide-react';
+import { useState } from 'react';
+import { BarChart3, Calculator, CalendarDays, Car, FileText, KeyRound, LogOut, Package, Settings, Users, WalletCards } from 'lucide-react';
+import ChangePasswordDialog from '../ChangePasswordDialog';
 import type { ReactNode } from 'react';
 import type { User } from '../../types';
 import { roleLabel } from '../../utils/labels';
@@ -17,6 +19,7 @@ const nav = [
 ];
 
 export default function AppLayout({ user, page, setPage, onLogout, children }: { user: User; page: string; setPage: (page: string) => void; onLogout: () => void; children: ReactNode }) {
+  const [changingPassword, setChangingPassword] = useState(false);
   const visibleNav = nav.filter((item) => item.roles.includes(user.role));
   return (
     <div className="min-h-screen bg-canvas pb-24 text-ink md:pb-0">
@@ -46,6 +49,9 @@ export default function AppLayout({ user, page, setPage, onLogout, children }: {
               <div className="text-sm font-bold">{user.full_name}</div>
               <div className="text-xs text-muted">{roleLabel[user.role] || user.role}</div>
             </div>
+            <button className="btn-ghost" onClick={() => setChangingPassword(true)} title="Schimbă parola" aria-label="Schimbă parola">
+              <KeyRound size={18} />
+            </button>
             <button className="btn-ghost" onClick={onLogout} title="Ieșire" aria-label="Ieșire">
               <LogOut size={18} />
             </button>
@@ -53,6 +59,7 @@ export default function AppLayout({ user, page, setPage, onLogout, children }: {
         </header>
         {children}
       </main>
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
       <nav className="fixed bottom-0 left-0 right-0 flex gap-1 overflow-x-auto border-t border-line bg-white p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:hidden" aria-label="Meniu">
         {visibleNav.map((item) => {
           const Icon = item.icon;

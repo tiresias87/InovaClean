@@ -56,6 +56,7 @@ def health_db():
         "conexiune": "netestata",
         "tabele_lipsa": None,
         "actualizare_baza": "eroare" if migrations.last_error else "ok",
+        "email_configurat": app_settings.email_configured,
     }
     try:
         with engine.connect() as connection:
