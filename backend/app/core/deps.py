@@ -10,12 +10,14 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
-    email = decode_access_token(token)
-    if not email:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invalid sau expirat")
-    user = db.query(User).filter(User.email == email, User.is_active.is_(True)).first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Utilizator inactiv sau inexistent")
+    payload = decode_access_token(db, token)
+    subject = str(payload.get("sub", "")) if payload else ""
+    if not subject.isdigit():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesiune invalidă sau expirată")
+    user = db.get(User, int(subject))
+    # O sesiune veche (înainte de schimbarea parolei, a rolului sau de dezactivare) nu mai e acceptată.
+    if not user or not user.is_active or payload.get("ver") != user.token_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesiune invalidă sau expirată")
     return user
 
 

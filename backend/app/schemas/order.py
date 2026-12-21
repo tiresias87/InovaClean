@@ -1,13 +1,17 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+OrderStatus = Literal["preluata", "in_pregatire", "in_livrare", "livrata", "facturata"]
 
 
 class OrderItemCreate(BaseModel):
     product_id: int
-    quantity: Decimal
-    unit_price: Decimal | None = None
+    quantity: Decimal = Field(gt=0, le=1_000_000)
+    unit_price: Decimal | None = Field(default=None, ge=0, le=10_000_000)
 
 
 class OrderItemRead(BaseModel):
@@ -23,12 +27,12 @@ class OrderItemRead(BaseModel):
 class OrderCreate(BaseModel):
     client_id: int
     location_id: int | None = None
-    notes: str | None = None
-    items: list[OrderItemCreate]
+    notes: str | None = Field(default=None, max_length=5000)
+    items: list[OrderItemCreate] = Field(min_length=1, max_length=200)
 
 
 class OrderUpdate(BaseModel):
-    status: str | None = None
+    status: OrderStatus | None = None
     notes: str | None = None
 
 

@@ -184,3 +184,21 @@ def update_service_status(service_id: int, payload: ServiceJobUpdate, db: Sessio
     db.commit()
     db.refresh(job)
     return job
+
+
+@router.delete("/{service_id}")
+def delete_service(service_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "manager"))):
+    """Șterge o lucrare. Dacă provenea dintr-o ofertă, oferta revine la „Acceptată”, ca să poată fi reprogramată."""
+    from app.models.quote import Quote
+
+    job = scoped_services(db, user).filter(ServiceJob.id == service_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Lucrarea nu a fost găsită.")
+    for quote in db.query(Quote).filter(Quote.service_job_id == service_id).all():
+        quote.service_job_id = None
+        quote.status = "acceptata"
+    title = job.title
+    db.delete(job)
+    log_activity(db, user, "deleted", "service", service_id, f"Lucrare ștearsă: {title}")
+    db.commit()
+    return {"message": "Lucrarea a fost ștearsă."}

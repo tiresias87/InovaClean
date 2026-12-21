@@ -19,9 +19,10 @@ def list_locations(db: Session = Depends(get_db), user: User = Depends(require_r
 
 
 @router.put("/{location_id}", response_model=ClientLocationRead)
-def update_location(location_id: int, payload: ClientLocationUpdate, db: Session = Depends(get_db), _: User = Depends(require_roles("admin", "agent"))):
+def update_location(location_id: int, payload: ClientLocationUpdate, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "manager", "agent"))):
     location = db.get(ClientLocation, location_id)
-    if not location:
+    # Un agent modifica doar locatiile clientilor lui; pentru restul raspunsul e ca si cum n-ar exista.
+    if not location or (not can_view_all(user) and location.client.assigned_agent_id != user.id):
         raise HTTPException(status_code=404, detail="Locatie negasita")
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(location, key, value)

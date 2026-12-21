@@ -22,11 +22,11 @@ export default function OrdersPage() {
         <select required className="input" value={form.client_id} onChange={(e) => setForm({ ...form, client_id: e.target.value })}><option value="">Client</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}</select>
         <select required className="input" value={form.product_id} onChange={(e) => setForm({ ...form, product_id: e.target.value })}><option value="">Produs</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name} · {ron(p.standard_price)}</option>)}</select>
         <input className="input" type="number" min={1} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })} />
-        <textarea className="input" placeholder="Observatii" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-        <button className="btn-primary">Creeaza comanda</button>
+        <textarea className="input" placeholder="Observații" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+        <button className="btn-primary">Creează comanda</button>
       </form>
       <div className="card overflow-hidden">
-        {orders.map((order) => <div key={order.id} className="border-b border-line p-4"><div className="flex justify-between gap-2"><div><b>Comanda #{order.id}</b><div className="text-sm text-slate-400">{ron(order.total_value)}</div></div><StatusBadge status={order.status} /></div><select className="input mt-3 max-w-xs" value={order.status} onChange={(e) => update(`/orders/${order.id}/status`, { status: e.target.value }).then(load)}>{['preluata','in_pregatire','in_livrare','livrata','facturata'].map((s) => <option key={s}>{s}</option>)}</select></div>)}
+        {orders.map((order) => <div key={order.id} className="border-b border-line p-4"><div className="flex justify-between gap-2"><div><b>Comanda #{order.id}</b><div className="text-sm text-muted">{ron(order.total_value)}</div></div><StatusBadge status={order.status} /></div><select className="input mt-3 max-w-xs" value={order.status} onChange={(e) => update(`/orders/${order.id}/status`, { status: e.target.value }).then(load)}>{['preluata','in_pregatire','in_livrare','livrata','facturata'].map((s) => <option key={s}>{s}</option>)}</select></div>)}
       </div>
     </div>
   );

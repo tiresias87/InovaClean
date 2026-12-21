@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
 from app.core.deps import can_view_all, get_current_user, require_roles
+from app.core.scope import check_client_scope
 from app.models.order import Order, OrderItem
 from app.models.product import Product
 from app.models.user import User
@@ -24,13 +25,15 @@ def list_orders(db: Session = Depends(get_db), user: User = Depends(require_role
 
 @router.post("", response_model=OrderRead)
 def create_order(payload: OrderCreate, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "manager", "agent"))):
+    check_client_scope(db, user, payload.client_id, payload.location_id)
     order = Order(client_id=payload.client_id, location_id=payload.location_id, created_by_id=user.id, notes=payload.notes)
     total = 0
     for item in payload.items:
         product = db.get(Product, item.product_id)
         if not product:
             raise HTTPException(status_code=400, detail=f"Produs invalid: {item.product_id}")
-        price = item.unit_price if item.unit_price is not None else product.standard_price
+        # Doar administratorul sau managerul pot schimba pretul standard al produsului.
+        price = item.unit_price if item.unit_price is not None and can_view_all(user) else product.standard_price
         line = item.quantity * price
         total += line
         order.items.append(OrderItem(product_id=item.product_id, quantity=item.quantity, unit_price=price, line_total=line))

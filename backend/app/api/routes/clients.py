@@ -5,6 +5,10 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.database import get_db
 from app.core.deps import can_view_all, get_current_user, require_roles
 from app.models.client import Client, ClientLocation
+from app.models.opportunity import Opportunity
+from app.models.order import Order
+from app.models.quote import Quote
+from app.models.service_job import ServiceJob
 from app.models.user import User
 from app.schemas.client import ClientCreate, ClientLocationCreate, ClientLocationRead, ClientLocationUpdate, ClientRead, ClientUpdate
 from app.services.activity_service import log_activity
@@ -67,13 +71,61 @@ def update_client(client_id: int, payload: ClientUpdate, db: Session = Depends(g
 
 
 @router.delete("/{client_id}")
-def deactivate_client(client_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "agent"))):
+def delete_client(client_id: int, permanent: bool = False, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "agent"))):
+    """Fără `permanent`: clientul devine inactiv. Cu `permanent=true`: se șterge definitiv,
+    doar dacă nu are oferte, lucrări, comenzi sau oportunități (ca istoricul să nu se piardă)."""
     client = scoped_clients(db, user).filter(Client.id == client_id).first()
     if not client:
-        raise HTTPException(status_code=404, detail="Client negasit")
-    client.status = "inactiv"
+        raise HTTPException(status_code=404, detail="Clientul nu a fost găsit.")
+    if not permanent:
+        client.status = "inactiv"
+        db.commit()
+        return {"message": "Clientul a fost dezactivat."}
+    linked = {
+        "oferte": db.query(Quote).filter(Quote.client_id == client_id).count(),
+        "lucrări": db.query(ServiceJob).filter(ServiceJob.client_id == client_id).count(),
+        "comenzi": db.query(Order).filter(Order.client_id == client_id).count(),
+        "oportunități": db.query(Opportunity).filter(Opportunity.client_id == client_id).count(),
+    }
+    used = [f"{count} {name}" for name, count in linked.items() if count]
+    if used:
+        raise HTTPException(status_code=409, detail=f"Clientul are {', '.join(used)}. Îl poți dezactiva, dar nu șterge definitiv.")
+    name = client.company_name
+    db.delete(client)
+    log_activity(db, user, "deleted", "client", client_id, f"Client șters: {name}")
     db.commit()
-    return {"message": "Client dezactivat"}
+    return {"message": "Clientul a fost șters."}
+
+
+@router.get("/{client_id}/summary")
+def client_summary(client_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "agent"))):
+    """Datele pentru fișa clientului: oferte, lucrări și totaluri."""
+    client = scoped_clients(db, user).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Clientul nu a fost găsit.")
+    quotes = db.query(Quote).filter(Quote.client_id == client_id).order_by(Quote.created_at.desc()).all()
+    jobs = db.query(ServiceJob).filter(ServiceJob.client_id == client_id).order_by(ServiceJob.scheduled_start.desc()).limit(30).all()
+    won = [q for q in quotes if q.status in ("acceptata", "programata")]
+    return {
+        "quotes": [
+            {"id": q.id, "number": q.number, "title": q.title, "status": q.status, "offer_without_vat": float(q.offer_without_vat or 0),
+             "total_client": float(q.total_client or 0), "real_net_margin": float(q.real_net_margin or 0), "created_at": q.created_at.isoformat(),
+             "valid_until": q.valid_until.isoformat() if q.valid_until else None}
+            for q in quotes
+        ],
+        "jobs": [
+            {"id": j.id, "title": j.title, "status": j.status, "scheduled_start": j.scheduled_start.isoformat(), "scheduled_end": j.scheduled_end.isoformat()}
+            for j in jobs
+        ],
+        "totals": {
+            "quotes": len(quotes),
+            "won_value": round(sum(float(q.offer_without_vat or 0) for q in won), 2),
+            "open_value": round(sum(float(q.offer_without_vat or 0) for q in quotes if q.status in ("ciorna", "trimisa")), 2),
+            "average_margin": round(sum(float(q.real_net_margin or 0) for q in won) / len(won), 4) if won else None,
+            "jobs_done": sum(1 for j in jobs if j.status == "finalizata"),
+            "next_job": next((j.scheduled_start.isoformat() for j in sorted(jobs, key=lambda j: j.scheduled_start) if j.status == "planificata"), None),
+        },
+    }
 
 
 @router.post("/{client_id}/locations", response_model=ClientLocationRead)

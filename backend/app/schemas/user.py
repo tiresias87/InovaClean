@@ -1,25 +1,29 @@
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field
+
+Role = Literal["admin", "manager", "agent", "team_lead", "employee"]
 
 
 class UserBase(BaseModel):
     full_name: str
     email: EmailStr
-    role: str = "agent"
+    role: Role = "agent"
     is_active: bool = True
 
 
 class UserCreate(UserBase):
-    password: str
+    password: str = Field(min_length=10, max_length=72)
 
 
 class UserUpdate(BaseModel):
     full_name: str | None = None
     email: EmailStr | None = None
-    role: str | None = None
+    role: Role | None = None
     is_active: bool | None = None
-    password: str | None = None
+    password: str | None = Field(default=None, min_length=10, max_length=72)
 
 
 class UserRead(UserBase):

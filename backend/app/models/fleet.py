@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import Boolean, Date, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Date, Enum, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -23,6 +23,9 @@ class Vehicle(TimestampMixin, Base):
     rovinieta_expiry_date: Mapped[date | None] = mapped_column(Date)
     service_expiry_date: Mapped[date | None] = mapped_column(Date)
     notes: Mapped[str | None] = mapped_column(Text)
+    photo_url: Mapped[str | None] = mapped_column(Text)
+    # Miniatura (aprox. 240 px) a pozei incarcate, folosita in lista flotei.
+    photo_thumb: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Enum("activ", "in_service", "inactiv", name="vehicle_status"), default="activ")
 
     reminders = relationship("VehicleReminder", back_populates="vehicle", cascade="all, delete-orphan")
@@ -38,6 +41,10 @@ class VehicleReminder(TimestampMixin, Base):
     notify_days_before: Mapped[int] = mapped_column(Integer, default=30)
     is_completed: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(String(120))
+    due_km: Mapped[int | None] = mapped_column(Integer)
+    amount: Mapped[float | None] = mapped_column(Numeric(12, 2))
+    repeat: Mapped[str | None] = mapped_column(String(20))
 
     vehicle = relationship("Vehicle", back_populates="reminders")
 

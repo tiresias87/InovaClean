@@ -1,6 +1,6 @@
 from decimal import Decimal, ROUND_HALF_UP
 
-from app.schemas.quote import QuoteCalculationInput, QuoteCalculationResult
+from app.schemas.quote import QuoteCalculationInput, QuoteCalculationResult, benchmark_total, whole_lei
 
 IMPOSSIBLE_WARNING = "Combinația de taxe, costuri variabile și marjă este imposibil de atins matematic."
 
@@ -30,8 +30,9 @@ def _recommended_price(internal_cost: Decimal, variable_rate: Decimal, tax_regim
 
 def calculate_quote(input: QuoteCalculationInput) -> QuoteCalculationResult:
     warnings: list[str] = []
-    benchmark = input.cantitate * input.pret_benchmark_per_unitate
-    offer = input.oferta_fara_tva if input.manual_offer_override and input.oferta_fara_tva is not None else Decimal(round(benchmark))
+    benchmark = benchmark_total(input.cantitate, input.pret_benchmark_per_unitate, input.lucrari)
+    lines_total = benchmark if input.lucrari else Decimal("0")
+    offer = input.oferta_fara_tva if input.manual_offer_override and input.oferta_fara_tva is not None else whole_lei(benchmark)
     equivalent_days = input.zile_calendaristice * input.ocupare_zi_percent / Decimal("100")
 
     labor = input.nr_oameni * input.cost_om_pe_zi * equivalent_days * max(input.coef_noapte, Decimal("1"))
@@ -83,6 +84,7 @@ def calculate_quote(input: QuoteCalculationInput) -> QuoteCalculationResult:
 
     return QuoteCalculationResult(
         benchmark_total=money(benchmark),
+        lines_total=money(lines_total),
         offer_without_vat=money(offer),
         equivalent_days=money(equivalent_days),
         labor_cost=money(labor),
