@@ -8,6 +8,7 @@ export type Route = { page: string; id?: number; sub?: string };
 export function parseHash(hash: string): Route {
   const [page = '', id, sub] = hash.replace(/^#\/?/, '').split('/');
   const numeric = Number(id);
+  if (id && !Number.isFinite(numeric) && sub === undefined) return { page, sub: id };
   return { page, id: id && Number.isFinite(numeric) ? numeric : undefined, sub };
 }
 
