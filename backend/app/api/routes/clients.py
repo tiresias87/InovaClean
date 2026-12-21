@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
@@ -10,8 +10,9 @@ from app.models.order import Order
 from app.models.quote import Quote
 from app.models.service_job import ServiceJob
 from app.models.user import User
-from app.schemas.client import ClientCreate, ClientLocationCreate, ClientLocationRead, ClientLocationUpdate, ClientRead, ClientUpdate
+from app.schemas.client import AnafLookupResult, ClientCreate, ClientLocationCreate, ClientLocationRead, ClientLocationUpdate, ClientRead, ClientUpdate
 from app.services.activity_service import log_activity
+from app.services.anaf_service import lookup_company, normalize_cui, reserve_lookup
 
 router = APIRouter(prefix="/clients", tags=["Clienti"])
 
@@ -32,9 +33,32 @@ def list_clients(search: str | None = Query(None), status: str | None = None, db
     return query.order_by(Client.created_at.desc()).all()
 
 
+def check_anaf_data(data: dict, cui: str | None) -> None:
+    snapshot = data.get("anaf_data")
+    if snapshot is not None and (not normalize_cui(cui) or normalize_cui(cui) != snapshot["cui"]):
+        raise HTTPException(status_code=400, detail="Datele ANAF nu corespund CUI-ului clientului. Repetă căutarea.")
+
+
+@router.get("/anaf/{cui}", response_model=AnafLookupResult)
+def lookup_client_anaf(cui: str, refresh: bool = False, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "agent"))):
+    normalized = normalize_cui(cui)
+    if not normalized:
+        raise HTTPException(status_code=400, detail="Introdu un CUI valid, cu maximum 10 cifre. Prefixul RO este opțional.")
+    # Căutăm întâi doar în clienții pe care utilizatorul are deja dreptul să îi vadă.
+    comparable_cui = func.replace(func.upper(func.trim(Client.cui)), " ", "")
+    existing = scoped_clients(db, user).filter(comparable_cui.in_([normalized, f"RO{normalized}"])).order_by(Client.id).first()
+    existing_data = ClientRead.model_validate(existing) if existing else None
+    if existing_data and not refresh:
+        return AnafLookupResult(existing_client=existing_data)
+    reserve_lookup(db)
+    company = lookup_company(normalized)
+    return AnafLookupResult(company=company, existing_client=existing_data)
+
+
 @router.post("", response_model=ClientRead)
 def create_client(payload: ClientCreate, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "agent"))):
-    data = payload.model_dump(exclude={"locations"})
+    data = payload.model_dump(mode="json", exclude={"locations"})
+    check_anaf_data(data, payload.cui)
     if user.role == "agent" or not data.get("assigned_agent_id"):
         data["assigned_agent_id"] = user.id
     client = Client(**data)
@@ -60,7 +84,10 @@ def update_client(client_id: int, payload: ClientUpdate, db: Session = Depends(g
     client = scoped_clients(db, user).filter(Client.id == client_id).first()
     if not client:
         raise HTTPException(status_code=404, detail="Client negasit")
-    data = payload.model_dump(exclude_unset=True)
+    data = payload.model_dump(mode="json", exclude_unset=True)
+    check_anaf_data(data, data.get("cui", client.cui))
+    if "cui" in data and "anaf_data" not in data and normalize_cui(data["cui"]) != normalize_cui(client.cui):
+        data["anaf_data"] = None
     if user.role == "agent":
         data.pop("assigned_agent_id", None)
     for key, value in data.items():
